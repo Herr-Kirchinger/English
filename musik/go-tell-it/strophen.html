@@ -14,6 +14,8 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 h1{margin:0;font-size:clamp(20px,2.5vw,27px);line-height:1.1}
 h1 small{display:block;font-size:15px;font-weight:600;color:var(--soft)}
 .sp{flex:1}
+.badge{background:#fff;border:2px solid var(--line);border-radius:30px;padding:8px 18px;font-weight:800;font-size:17px;color:var(--ink)}
+.badge b{color:var(--or);letter-spacing:2px}
 .seg{display:flex;background:#fff;border:2px solid var(--line);border-radius:30px;padding:4px;gap:4px}
 .seg button{border:0;background:none;font:inherit;font-weight:700;font-size:15px;padding:7px 12px;border-radius:24px;color:var(--soft);cursor:pointer}
 .seg button.on{background:var(--or);color:#fff}
@@ -35,6 +37,8 @@ h1 small{display:block;font-size:15px;font-weight:600;color:var(--soft)}
 .bs svg{width:100%;height:100%}
 .bs.sel{box-shadow:0 0 0 5px var(--or);transform:translateY(-3px)}
 .bs.playing{box-shadow:0 0 0 5px var(--gold),0 0 30px rgba(242,183,5,.7)}
+.bs{touch-action:none}.dragghost{position:fixed;z-index:9;pointer-events:none;opacity:.92;box-shadow:0 12px 30px rgba(0,0,0,.25);transform:rotate(-2deg)}
+.bs.lift{opacity:.3}.slot.over{border-color:var(--or);background:rgba(242,183,5,.18)}
 .bs .pl{position:absolute;right:8px;top:6px;font-size:15px;color:var(--or);font-weight:800}
 .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
 .btn{border:0;font:inherit;font-weight:800;font-size:18px;padding:12px 20px;border-radius:30px;cursor:pointer;background:var(--or);color:#fff;box-shadow:0 5px 0 #b86f00}
@@ -52,10 +56,9 @@ h1 small{display:block;font-size:15px;font-weight:600;color:var(--soft)}
   <div class="logo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M9 18.5V6.2l11-2.2v11.7a3 3 0 1 1-2-2.8V7.6l-7 1.4v9.5a3 3 0 1 1-2-2.8z"/></svg></div>
   <h1>Welcher Melodiebaustein passt?<small>Go, tell it on the mountain</small></h1>
   <div class="sp"></div>
-  <div class="seg" id="strophe"><button data-s="1">Strophe 1</button><button data-s="2" class="on">Strophe 2</button><button data-s="3">Strophe 3</button></div>
-  <div class="seg" id="level"><button data-l="1" class="on">★</button><button data-l="2">★★</button><button data-l="3">★★★</button></div>
+  <div class="badge" id="badge"></div>
 </header>
-<div class="how"><span>👆 <b>Baustein antippen</b> = anhören</span><span>👉 dann <b>Zeile antippen</b> = hinlegen</span><span>✓ <b>Prüfen</b></span></div>
+<div class="how"><span>👆 <b>Antippen</b> = anhören</span><span>✋ <b>Baustein in das Feld ziehen</b></span><span>✓ <b>Prüfen</b></span></div>
 <div class="rows" id="rows"></div>
 <div class="pooltitle">Melodiebausteine <span style="font-weight:600;color:var(--soft);font-size:16px" id="poolinfo"></span></div>
 <div class="pool" id="pool"></div>
@@ -88,23 +91,34 @@ function svg(ph){const W=600,H=140,pl=34,pr=24,top=16,gap=22,beats=ph.reduce((a,
     x+=d*u;});
   return s+'</svg>';}
 let ac=null;const AC=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();return ac;};
+let ACT=[];function stopAll(){ACT.forEach(o=>{try{o.stop();}catch(e){}});ACT=[];document.querySelectorAll('.playing').forEach(x=>x.classList.remove('playing'));document.querySelectorAll('.row.hl').forEach(x=>x.classList.remove('hl'));}
 function note(t,midi,dur){const a=ac,f=440*Math.pow(2,(midi-69)/12);
   [[1,'triangle',0.32],[2,'sine',0.09],[3,'sine',0.03]].forEach(([m,type,v])=>{const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f*m;
     g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.015);g.gain.exponentialRampToValueAtTime(v*0.45,t+0.25);g.gain.exponentialRampToValueAtTime(0.0001,t+Math.max(0.35,dur*0.98));
-    o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+0.05);});}
+    o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+0.05);ACT.push(o);});}
 const Q=60/92;
-function play(ph,el,t0){AC();let t=t0||ac.currentTime+0.06;const st=t;ph.forEach(([m,d])=>{note(t,m,d*Q);t+=d*Q;});
-  if(el){setTimeout(()=>el.classList.add('playing'),(st-ac.currentTime)*1000);setTimeout(()=>el.classList.remove('playing'),(t-ac.currentTime)*1000);}return t;}
+let TOK=0;function play(ph,el,t0){AC();if(!t0)stopAll();const tok=++TOK;let t=t0||ac.currentTime+0.06;const st=t;ph.forEach(([m,d])=>{note(t,m,d*Q);t+=d*Q;});
+  if(el){setTimeout(()=>{if(tok===TOK)el.classList.add('playing');},(st-ac.currentTime)*1000);setTimeout(()=>el.classList.remove('playing'),(t-ac.currentTime)*1000);}return t;}
 let strophe=2,level=1,selected=null;
 const rows=document.getElementById('rows'),pool=document.getElementById('pool');
 function build(){rows.innerHTML='';TEXT[strophe].forEach((t,i)=>{const r=document.createElement('div');r.className='row';
-  r.innerHTML=`<div class="nr">${i+1}</div><div class="tx">${t}</div><div class="slot" data-i="${i}"><span class="hint">hier hinlegen</span></div>`;rows.appendChild(r);});
-  rows.querySelectorAll('.slot').forEach(s=>s.onclick=()=>{if(!selected||s.querySelector('.bs'))return;selected.classList.remove('sel');s.innerHTML='';s.appendChild(selected);selected=null;clearMarks();});
+  r.innerHTML=`<div class="nr">${i+1}</div><div class="tx">${t}</div><div class="slot" data-i="${i}"><span class="hint">hierher ziehen</span></div>`;rows.appendChild(r);});
   deal();}
-function mk(ph,correctFor){const d=document.createElement('div');d.className='bs';d.dataset.k=JSON.stringify(ph);d.innerHTML=svg(ph)+'<span class="pl">▶</span>';
-  d.onclick=ev=>{ev.stopPropagation();play(ph,d);
-    if(d.parentElement===pool){selected=(selected===d)?null:d;[...pool.children].forEach(x=>x.classList.toggle('sel',x===selected));}
-    else{const s=d.parentElement;pool.appendChild(d);s.innerHTML='<span class="hint">hier hinlegen</span>';clearMarks();}};
+function mk(ph){const d=document.createElement('div');d.className='bs';d.dataset.k=JSON.stringify(ph);d.innerHTML=svg(ph)+'<span class="pl">▶</span>';
+  let st=null,ghost=null,over=null;
+  d.addEventListener('pointerdown',e=>{e.preventDefault();st={x:e.clientX,y:e.clientY,id:e.pointerId};d.setPointerCapture(e.pointerId);play(ph,d);});
+  d.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.id)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
+    if(!ghost&&Math.hypot(dx,dy)>8){const r=d.getBoundingClientRect();ghost=d.cloneNode(true);ghost.classList.add('dragghost');ghost.style.width=r.width+'px';ghost.style.height=r.height+'px';
+      ghost.dataset.ox=e.clientX-r.left;ghost.dataset.oy=e.clientY-r.top;document.body.appendChild(ghost);d.classList.add('lift');}
+    if(ghost){ghost.style.left=(e.clientX-ghost.dataset.ox)+'px';ghost.style.top=(e.clientY-ghost.dataset.oy)+'px';
+      const el=document.elementFromPoint(e.clientX,e.clientY),sl=el&&el.closest('.slot');if(over&&over!==sl)over.classList.remove('over');over=sl;if(sl)sl.classList.add('over');}});
+  const end=e=>{if(!st)return;st=null;if(!ghost)return;ghost.remove();ghost=null;d.classList.remove('lift');if(over)over.classList.remove('over');
+    const el=document.elementFromPoint(e.clientX,e.clientY),sl=el&&el.closest('.slot'),inPool=el&&el.closest('#pool');const from=d.parentElement;
+    if(sl&&sl!==from){const old=sl.querySelector('.bs');if(old)pool.appendChild(old);sl.innerHTML='';sl.appendChild(d);}
+    else if(inPool&&from!==pool){pool.appendChild(d);}
+    if(from.classList&&from.classList.contains('slot')&&!from.querySelector('.bs'))from.innerHTML='<span class="hint">hierher ziehen</span>';
+    over=null;clearMarks();};
+  d.addEventListener('pointerup',end);d.addEventListener('pointercancel',end);
   return d;}
 function deal(){selected=null;pool.innerHTML='';
   let items=PH.map(p=>p);const extra={1:[],2:[WRONG[0],WRONG[1]],3:WRONG}[level];items=items.concat(extra);
@@ -114,7 +128,7 @@ function clearMarks(){rows.querySelectorAll('.slot').forEach(s=>s.classList.remo
 document.getElementById('check').onclick=()=>{let all=true;rows.querySelectorAll('.slot').forEach((s,i)=>{const b=s.querySelector('.bs');s.classList.remove('ok','bad');
   if(!b){all=false;return;}const ok=b.dataset.k===JSON.stringify(PH[i]);s.classList.add(ok?'ok':'bad');if(!ok)all=false;});
   if(all)win();};
-function playAll(){AC();let t=ac.currentTime+0.1;const rs=[...rows.querySelectorAll('.row')];
+function playAll(){AC();stopAll();let t=ac.currentTime+0.1;const rs=[...rows.querySelectorAll('.row')];
   PH.forEach((p,i)=>{const st=t;t=play(p,null,t);setTimeout(()=>rs[i].classList.add('hl'),(st-ac.currentTime)*1000);setTimeout(()=>rs[i].classList.remove('hl'),(t-ac.currentTime)*1000);});}
 document.getElementById('tipp').onclick=playAll;
 document.getElementById('shuffle').onclick=()=>{build();};
@@ -122,12 +136,8 @@ function win(){document.getElementById('win').classList.add('show');const C=['#F
   for(let i=0;i<60;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=C[i%6];c.style.animationDelay=Math.random()*0.8+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3600);}}
 document.getElementById('win').onclick=e=>{if(e.target.id==='win')e.currentTarget.classList.remove('show');};
 document.getElementById('again').onclick=()=>{document.getElementById('win').classList.remove('show');playAll();};
-document.querySelectorAll('#strophe button').forEach(b=>b.onclick=()=>{strophe=+b.dataset.s;document.querySelectorAll('#strophe button').forEach(x=>x.classList.toggle('on',x===b));build();});
-document.querySelectorAll('#level button').forEach(b=>b.onclick=()=>{level=+b.dataset.l;document.querySelectorAll('#level button').forEach(x=>x.classList.toggle('on',x===b));build();});
-// Startwerte aus der Adresse, z. B. ?s=3&l=2
-const P=new URLSearchParams(location.search);if(P.get('s'))strophe=+P.get('s');if(P.get('l'))level=+P.get('l');
-document.querySelectorAll('#strophe button').forEach(x=>x.classList.toggle('on',+x.dataset.s===strophe));
-document.querySelectorAll('#level button').forEach(x=>x.classList.toggle('on',+x.dataset.l===level));
+const P=new URLSearchParams(location.search);strophe=[1,2,3].includes(+P.get('s'))?+P.get('s'):2;level=[1,2,3].includes(+P.get('l'))?+P.get('l'):1;
+document.getElementById('badge').innerHTML='Strophe '+strophe+' · <b>'+'★'.repeat(level)+'</b>';
 build();
 })();
 </script></body></html>
