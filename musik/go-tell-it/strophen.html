@@ -121,9 +121,9 @@ function mk(ph){const d=document.createElement('div');d.className='bs';d.dataset
   d.addEventListener('pointerup',end);d.addEventListener('pointercancel',end);
   return d;}
 function deal(){selected=null;pool.innerHTML='';
-  let items=PH.map(p=>p);const extra={1:[],2:[WRONG[0],WRONG[1]],3:WRONG}[level];items=items.concat(extra);
+  let items=PH.map(p=>p);const extra={1:[],2:[WRONG[0]],3:[WRONG[0],WRONG[1]]}[level];items=items.concat(extra);
   items.sort(()=>Math.random()-.5);items.forEach(p=>pool.appendChild(mk(p)));
-  document.getElementById('poolinfo').textContent=level===1?'4 Bausteine':'4 passen – '+extra.length+' passen nicht!';}
+  document.getElementById('poolinfo').textContent=level===1?'4 Bausteine':'4 passen – '+(extra.length===1?'1 passt nicht!':extra.length+' passen nicht!');}
 function clearMarks(){rows.querySelectorAll('.slot').forEach(s=>s.classList.remove('ok','bad'));}
 document.getElementById('check').onclick=()=>{let all=true;rows.querySelectorAll('.slot').forEach((s,i)=>{const b=s.querySelector('.bs');s.classList.remove('ok','bad');
   if(!b){all=false;return;}const ok=b.dataset.k===JSON.stringify(PH[i]);s.classList.add(ok?'ok':'bad');if(!ok)all=false;});
