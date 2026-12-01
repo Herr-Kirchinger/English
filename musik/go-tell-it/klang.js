@@ -2,7 +2,7 @@
    Klänge: klavier · marimba · glocken · harfe · orgel · floete · chor
    Auswahl per Adresse: ?klang=orgel (sonst Standard). */
 (function () {
-  const DEFAULT = 'klavier';
+  const DEFAULT = 'marimba';
   const NAMES = {
     klavier: 'Klavier', marimba: 'Marimba', glocken: 'Glockenspiel', harfe: 'Harfe',
     orgel: 'Gospel-Orgel', floete: 'Flöte', chor: 'Chor „Uuh“'
@@ -25,7 +25,7 @@
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
     const master = ac.createGain(); master.gain.value = 0.8; master.connect(comp).connect(ac.destination);
     out = ac.createGain(); out.connect(master);
-    const conv = ac.createConvolver(); conv.buffer = irBuffer(2.3, 2.6);
+    const conv = ac.createConvolver(); conv.buffer = irBuffer(1.3, 3.4);   // kürzerer Raum
     wet = ac.createGain(); wet.gain.value = 0.22; out.connect(conv).connect(wet).connect(master);
     return ac;
   }
@@ -124,7 +124,7 @@
     set(k) { if (NAMES[k]) kind = k; },
     init,
     get ac() { return init(); },
-    note(t, midi, dur) { init(); wet.gain.value = kind === 'chor' ? 0.32 : kind === 'orgel' ? 0.17 : 0.22; V[kind](t, hz(midi), dur); },
+    note(t, midi, dur) { init(); wet.gain.value = { marimba: 0.12, chor: 0.26, orgel: 0.14 }[kind] || 0.17; V[kind](t, hz(midi), dur); },
     stopAll() { srcs.forEach(s => { try { s.stop(); } catch (e) { } }); srcs = []; },
     tidy() { if (srcs.length > 400) srcs = srcs.slice(-200); }
   };
