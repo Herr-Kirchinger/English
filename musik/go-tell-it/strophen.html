@@ -31,8 +31,9 @@ h1 small{display:block;font-size:14px;font-weight:700;color:var(--soft);letter-s
 .prog .bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--gold),var(--or));transition:width .35s cubic-bezier(.3,1.4,.5,1)}
 .badge{background:#fff;border:1.5px solid var(--line);border-radius:30px;padding:8px 16px;font-weight:800;font-size:16px;box-shadow:0 4px 12px rgba(160,100,20,.08)}
 .badge b{color:var(--or);letter-spacing:2px;font-size:18px}
-.how{margin:10px 0 8px;display:flex;gap:10px;flex-wrap:wrap}
-.how span{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:20px;padding:5px 12px 5px 6px;font-size:15px;font-weight:700;color:var(--soft)}
+.how{display:flex;gap:8px;flex-wrap:wrap}
+header{margin-bottom:10px}
+.how span{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:20px;padding:4px 11px 4px 5px;font-size:14px;font-weight:700;color:var(--soft)}
 .how i{font-style:normal;width:24px;height:24px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 /* Zeilen */
 .rows{display:flex;flex-direction:column;gap:9px}
@@ -76,6 +77,11 @@ h1 small{display:block;font-size:14px;font-weight:700;color:var(--soft);letter-s
 .btn.tipp{background:linear-gradient(180deg,#5B95E6,var(--blue));box-shadow:0 5px 0 #2a5ea6,0 10px 18px rgba(63,127,214,.25)}
 .btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:0 5px 0 rgba(224,138,0,.18)}
 .btn.star{background:linear-gradient(180deg,#FFD84D,var(--gold));color:var(--ink);box-shadow:0 5px 0 #c49300,0 10px 18px rgba(242,183,5,.35)}
+/* iPad quer mit Safari-Leisten: alles ohne Scrollen sichtbar */
+@media (max-height:790px){.wrap{padding-top:8px}header{margin-bottom:8px}.rows{gap:7px}.row{padding:5px 8px 5px 10px}
+  .slot{height:66px}.bs{height:56px}.poolbar{margin:9px 2px 6px}.btns{margin-top:9px}.btn{padding:10px 20px;font-size:17px}}
+@media (max-height:720px){.slot{height:58px}.bs{height:50px}.nr{width:36px;height:36px;font-size:19px}.tx{font-size:clamp(17px,2.1vw,23px)}
+  .logo{width:44px;height:44px}h1{font-size:22px}.pool{padding:8px;gap:8px}.kl{font-size:38px}.klines{gap:10px;padding:14px 28px}}
 /* Gewonnen */
 .win{position:fixed;inset:0;background:rgba(59,36,16,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:5}
 .win.show{display:flex}
@@ -106,6 +112,10 @@ h1 small{display:block;font-size:14px;font-weight:700;color:var(--soft);letter-s
 .sy{position:relative;padding:2px 6px;border-radius:12px;transition:background .12s,color .12s}
 .sy.past{color:#b9a27a}.sy.now{background:linear-gradient(180deg,#FFE58F,#FFCF4A);color:var(--ink)}
 .sy.hide{color:transparent;border-bottom:4px dashed #d8bf8c;border-radius:0}.sy.hide.now{background:rgba(242,183,5,.35)}
+.pick{text-align:center;font-size:18px;font-weight:700;color:var(--soft)}.pick b{color:var(--ink)}
+.wd{display:inline-flex;border-radius:12px;cursor:pointer;transition:box-shadow .15s,opacity .15s}
+.wd.sel{box-shadow:0 0 0 3px var(--or);opacity:.45;text-decoration:line-through;text-decoration-thickness:3px}
+.wd.gone{cursor:default}
 .count{font-size:22px;font-weight:800;color:var(--or);min-height:30px;text-align:center}
 .sbtns{display:flex;gap:12px;justify-content:center}
 </style>
@@ -124,9 +134,8 @@ h1 small{display:block;font-size:14px;font-weight:700;color:var(--soft);letter-s
     <div class="prog"><div class="bar"><i id="pbar"></i></div><span id="pn">0 / 4</span></div>
     <div class="badge" id="badge"></div>
   </header>
-  <div class="how"><span><i>👆</i>Antippen = anhören</span><span><i>✋</i>In das Feld ziehen</span><span><i>✓</i>Prüfen</span></div>
   <div class="rows" id="rows"></div>
-  <div class="poolbar">Melodiebausteine <span id="poolinfo"></span></div>
+  <div class="poolbar">Melodiebausteine <span id="poolinfo"></span><div class="sp"></div><div class="how"><span><i>👆</i>Antippen = anhören</span><span><i>✋</i>In das Feld ziehen</span><span><i>✓</i>Prüfen</span></div></div>
   <div class="pool" id="pool"></div>
   <div class="btns">
     <button class="btn" id="check">✓ Prüfen</button>
@@ -144,13 +153,14 @@ h1 small{display:block;font-size:14px;font-weight:700;color:var(--soft);letter-s
 
 <div class="sing" id="sing">
   <div class="top"><h2>⭐ Sing mit!<small id="sgSub"></small></h2><button class="x" id="sgX">✕</button></div>
-  <div class="rounds" id="sgR"><span>1 · Mitlesen</span><span>2 · Lücken</span><span>3 · Anfänge</span><span>4 · Auswendig</span></div>
+  <div class="rounds"><span class="on" id="sgRound">Runde 1</span><span id="sgCount"></span></div>
+  <div class="pick" id="sgHint">👆 Tippe in jeder Zeile <b>ein Wort</b> an, das du weglassen willst – dann <b>▶ Los geht's</b>!</div>
   <div class="klines" id="sgL"></div>
   <div class="count" id="sgC"></div>
   <div class="sbtns"><button class="btn" id="sgPlay">▶ Los geht's</button><button class="btn ghost" id="sgNext">Nächste Runde →</button></div>
 </div>
 
-<script src="klang.js?v=3"></script>
+<script src="klang.js?v=4"></script>
 <script>
 (function(){
 const TEXT={1:["While shepherds kept their watching","o'er silent flocks by night,","behold, throughout the heavens","there shone a holy light."],
@@ -250,25 +260,31 @@ document.getElementById('win').onclick=e=>{if(e.target.id==='win')e.currentTarge
 document.getElementById('again').onclick=()=>{document.getElementById('win').classList.remove('show');playAll();};
 
 /* ⭐ Sternchenaufgabe: Mitsingen, Text verschwindet Runde für Runde (Ziel: auswendig) */
-let sgRound=1;const SG=document.getElementById('sing'),SL=document.getElementById('sgL');
+let sgRound=1,sgGone=new Set(),sgPick={},sgPlayed=false;const SG=document.getElementById('sing'),SL=document.getElementById('sgL');
 function words(line){const w=[];let cur=[];line.forEach((x,i)=>{cur.push(i);if(!x.endsWith('-')){w.push(cur);cur=[];}});if(cur.length)w.push(cur);return w;}
-function hidden(i,line){if(sgRound===1)return false;if(sgRound===4)return true;const wi=words(line).findIndex(w=>w.includes(i));return sgRound===2?wi%2===1:wi>0;}
-function sgRender(){SL.innerHTML=SYL[strophe].map((line,k)=>'<div class="kl">'+line.map((x,i)=>`<span class="sy${hidden(i,line)?' hide':''}" data-k="${k}" data-i="${i}">${x}</span>`).join('')+'</div>').join('');
-  [...document.querySelectorAll('#sgR span')].forEach((s,i)=>{s.className=i+1<sgRound?'done':(i+1===sgRound?'on':'');});
-  document.getElementById('sgNext').style.display=sgRound<4?'':'none';document.getElementById('sgC').textContent='';}
-function sgOpen(){document.getElementById('win').classList.remove('show');sgRound=1;document.getElementById('sgSub').textContent='Strophe '+strophe+' – sing leise mit!';sgRender();SG.classList.add('show');}
+const totalWords=()=>SYL[strophe].reduce((a,l)=>a+words(l).length,0);
+function sgRender(){SL.innerHTML=SYL[strophe].map((line,k)=>'<div class="kl">'+words(line).map((w,wi)=>{const id=k+':'+wi,gone=sgGone.has(id);
+    return `<span class="wd${gone?' gone':''}${sgPick[k]===wi?' sel':''}" data-k="${k}" data-w="${wi}">`+w.map(i=>`<span class="sy${gone?' hide':''}" data-k="${k}" data-i="${i}">${line[i]}</span>`).join('')+'</span>';}).join('')+'</div>').join('');
+  SL.querySelectorAll('.wd:not(.gone)').forEach(el=>el.onclick=()=>{if(sgPlayed)return;const k=+el.dataset.k,w=+el.dataset.w;sgPick[k]=sgPick[k]===w?undefined:w;sgRender();});
+  const n=sgGone.size,all=totalWords();document.getElementById('sgRound').textContent=n>=all?'Auswendig! ⭐':'Runde '+sgRound;
+  document.getElementById('sgCount').textContent=n+' von '+all+' Wörtern weggelassen';
+  document.getElementById('sgHint').style.visibility=(sgPlayed||n>=all)?'hidden':'visible';
+  document.getElementById('sgNext').style.display=sgPlayed&&n<all?'':'none';document.getElementById('sgPlay').textContent=sgPlayed?'↻ Nochmal':'▶ Los geht\'s';}
+function sgOpen(){document.getElementById('win').classList.remove('show');sgRound=1;sgGone=new Set();sgPick={};sgPlayed=false;
+  document.getElementById('sgSub').textContent='Strophe '+strophe+' – sing leise mit!';document.getElementById('sgC').textContent='';sgRender();SG.classList.add('show');}
 function sgStop(){stopAll();SL.querySelectorAll('.sy').forEach(x=>x.classList.remove('now','past'));}
-function sgPlay(){sgStop();const ac=Klang.ac,tok=TOK,C=document.getElementById('sgC');let t=ac.currentTime+0.15;
+function sgPlay(){if(!sgPlayed){Object.entries(sgPick).forEach(([k,w])=>{if(w!==undefined)sgGone.add(k+':'+w);});sgPick={};sgPlayed=true;sgRender();}
+  sgStop();const ac=Klang.ac,tok=TOK,C=document.getElementById('sgC');let t=ac.currentTime+0.15;
   for(let b=0;b<4;b++){Klang.note(t+b*Q,84,0.06);const n=b+1;later((t+b*Q-ac.currentTime)*1000,()=>{if(tok===TOK)C.textContent='… '+n+' …';});}
   t+=4*Q;later((t-ac.currentTime)*1000,()=>{if(tok===TOK)C.textContent='';});
   PH.forEach((ph,k)=>{const st=t;t=play(ph,null,t);let o=0;DUR[k].forEach((d,i)=>{const at=st+o*Q;o+=d;
     later((at-ac.currentTime)*1000,()=>{if(tok!==TOK)return;SL.querySelectorAll('.sy.now').forEach(x=>{x.classList.remove('now');x.classList.add('past');});
       const el=SL.querySelector(`.sy[data-k="${k}"][data-i="${i}"]`);if(el)el.classList.add('now');});});});
   later((t-ac.currentTime)*1000+300,()=>{if(tok!==TOK)return;SL.querySelectorAll('.sy').forEach(x=>x.classList.remove('now','past'));
-    C.textContent=sgRound<4?'Super! Weiter zur nächsten Runde →':'Geschafft! ⭐ Du kannst Strophe '+strophe+' auswendig!';if(sgRound===4)fanfare();});}
+    const done=sgGone.size>=totalWords();C.textContent=done?'Geschafft! ⭐ Du kannst Strophe '+strophe+' auswendig!':'Super! Weiter zur nächsten Runde →';if(done)fanfare();});}
 document.getElementById('star').onclick=sgOpen;
 document.getElementById('sgPlay').onclick=sgPlay;
-document.getElementById('sgNext').onclick=()=>{sgStop();if(sgRound<4)sgRound++;sgRender();};
+document.getElementById('sgNext').onclick=()=>{sgStop();sgRound++;sgPlayed=false;document.getElementById('sgC').textContent='';sgRender();};
 document.getElementById('sgX').onclick=()=>{sgStop();SG.classList.remove('show');};
 
 build();
