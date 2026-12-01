@@ -48,6 +48,21 @@ h1 small{display:block;font-size:15px;font-weight:600;color:var(--soft)}
 .win.show{display:flex}
 .win div{background:#fff;border-radius:30px;padding:34px 44px;text-align:center;max-width:560px;border:4px solid var(--gold)}
 .win h2{margin:0 0 8px;font-size:40px}.win p{font-size:21px;margin:0 0 18px;font-weight:600}
+.sing{position:fixed;inset:0;background:var(--paper);display:none;z-index:7;padding:22px 34px;flex-direction:column;gap:14px}
+.sing.show{display:flex}
+.sing .top{display:flex;align-items:center;gap:14px}
+.sing h2{margin:0;font-size:34px}.sing h2 small{display:block;font-size:17px;color:var(--soft);font-weight:700}
+.sing .x{margin-left:auto;width:52px;height:52px;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:24px;cursor:pointer}
+.rounds{display:flex;gap:10px;align-items:center;justify-content:center}
+.rounds span{min-width:150px;text-align:center;padding:8px 14px;border-radius:30px;background:#fff;border:2px solid var(--line);font-weight:800;color:var(--soft);font-size:16px}
+.rounds span.on{background:var(--gold);border-color:var(--gold);color:var(--ink)}.rounds span.done{background:#e3f4f1;border-color:var(--ok);color:var(--ok)}
+.klines{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;background:#fff;border:2px solid var(--line);border-radius:26px;padding:20px 30px}
+.kl{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:44px;font-weight:800;line-height:1.25}
+.sy{position:relative;padding:2px 6px;border-radius:12px;transition:background .12s,color .12s}
+.sy.past{color:#b9a27a}.sy.now{background:var(--gold);color:var(--ink)}
+.sy.hide{color:transparent;border-bottom:4px dashed #d8bf8c;border-radius:0}.sy.hide.now{background:rgba(242,183,5,.35)}
+.count{font-size:22px;font-weight:800;color:var(--or);min-height:30px;text-align:center}
+.sbtns{display:flex;gap:12px;justify-content:center}
 .conf{position:fixed;width:12px;height:16px;top:-20px;z-index:6;animation:fall 2.6s linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
 @media (max-width:900px){.pool{grid-template-columns:repeat(2,1fr)}}@media (max-width:640px){.row{flex-wrap:wrap}.slot{width:100%}}
@@ -68,7 +83,14 @@ h1 small{display:block;font-size:15px;font-weight:600;color:var(--soft)}
   <button class="btn ghost" id="shuffle">↻ Neu mischen</button>
 </div>
 </div>
-<div class="win" id="win"><div><h2>Super! 🎉</h2><p>Alle Bausteine passen.<br>Singt die Strophe jetzt leise mit!</p><button class="btn" id="again">▶ Strophe anhören</button></div></div>
+<div class="win" id="win"><div><h2>Super! 🎉</h2><p>Alle Bausteine passen.<br>Singt die Strophe jetzt leise mit!</p><button class="btn" id="again">▶ Strophe anhören</button> <button class="btn" id="star" style="background:var(--gold);color:var(--ink);box-shadow:0 5px 0 #c49300">⭐ Sternchenaufgabe</button></div></div>
+<div class="sing" id="sing">
+  <div class="top"><h2>⭐ Sing mit!<small id="sgSub"></small></h2><button class="x" id="sgX">✕</button></div>
+  <div class="rounds" id="sgR"><span>1 · Mitlesen</span><span>2 · Lücken</span><span>3 · Anfänge</span><span>4 · Auswendig</span></div>
+  <div class="klines" id="sgL"></div>
+  <div class="count" id="sgC"></div>
+  <div class="sbtns"><button class="btn" id="sgPlay">▶ Los geht's</button><button class="btn ghost" id="sgNext">Nächste Runde →</button></div>
+</div>
 <script>
 (function(){
 const TEXT={1:["While shepherds kept their watching","o'er silent flocks by night,","behold, throughout the heavens","there shone a holy light."],
@@ -134,6 +156,32 @@ document.getElementById('tipp').onclick=playAll;
 document.getElementById('shuffle').onclick=()=>{build();};
 function win(){document.getElementById('win').classList.add('show');const C=['#F2B705','#E8625A','#3F7FD6','#2A9D8F','#D2559A','#8A5CD0'];
   for(let i=0;i<60;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=C[i%6];c.style.animationDelay=Math.random()*0.8+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3600);}}
+/* ⭐ Sternchenaufgabe: Mitsingen, Text verschwindet Runde für Runde (Ziel: auswendig) */
+const SYL={1:[["While","shep-","herds","kept","their","watch-","ing"],["o'er","si-","lent","flocks","by","night,"],["be-","hold,","through-","out","the","hea-","vens"],["there","shone","a","ho-","ly","light."]],
+ 2:[["The","shep-","herds","feared","and","trem-","bled"],["when","low","a-","bove","the","earth"],["rang","out","the","an-","gels'","cho-","rus"],["that","hailed","our","Sav-","iour's","birth."]],
+ 3:[["And","lo!","When","they","had","heard","it,"],["they","all","bowed","down","to","pray."],["Then","tra-","velled","on","to-","ge-","ther"],["to","where","the","Ba-","by","lay."]]};
+const DUR=[[1,1,1,1.5,.5,1,2],[1,1,1,1,1,3],[1,1,1,1.5,.5,1,2],[1,1,1,1,1,4]];
+let sgRound=1,sgTok=0;const SG=document.getElementById('sing'),SL=document.getElementById('sgL');
+function words(line){const w=[];let cur=[];line.forEach((x,i)=>{cur.push(i);if(!x.endsWith('-')){w.push(cur);cur=[];}});if(cur.length)w.push(cur);return w;}
+function hidden(k,i,line){if(sgRound===1)return false;if(sgRound===4)return true;const ws=words(line),wi=ws.findIndex(w=>w.includes(i));
+  if(sgRound===2)return wi%2===1;return wi>0;}
+function sgRender(){const L=SYL[strophe];SL.innerHTML=L.map((line,k)=>'<div class="kl">'+line.map((x,i)=>`<span class="sy${hidden(k,i,line)?' hide':''}" data-k="${k}" data-i="${i}">${x}</span>`).join('')+'</div>').join('');
+  [...document.querySelectorAll('#sgR span')].forEach((s,i)=>{s.className=i+1<sgRound?'done':(i+1===sgRound?'on':'');});
+  document.getElementById('sgNext').style.display=sgRound<4?'':'none';document.getElementById('sgC').textContent='';}
+function sgOpen(){document.getElementById('win').classList.remove('show');sgRound=1;document.getElementById('sgSub').textContent='Strophe '+strophe+' – sing leise mit!';sgRender();SG.classList.add('show');}
+function sgStop(){sgTok++;stopAll();SL.querySelectorAll('.sy').forEach(x=>x.classList.remove('now','past'));}
+function sgPlay(){sgStop();AC();const tok=sgTok,C=document.getElementById('sgC');let t=ac.currentTime+0.15;
+  for(let b=0;b<4;b++){note(t+b*Q,84,0.08);const n=b+1;setTimeout(()=>{if(tok===sgTok)C.textContent='… '+n+' …';},(t+b*Q-ac.currentTime)*1000);}
+  t+=4*Q;setTimeout(()=>{if(tok===sgTok)C.textContent='';},(t-ac.currentTime)*1000);
+  PH.forEach((ph,k)=>{const st=t;t=play(ph,null,t);let o=0;DUR[k].forEach((d,i)=>{const at=st+o*Q;o+=d;
+    setTimeout(()=>{if(tok!==sgTok)return;SL.querySelectorAll('.sy.now').forEach(x=>{x.classList.remove('now');x.classList.add('past');});
+      const el=SL.querySelector(`.sy[data-k="${k}"][data-i="${i}"]`);if(el)el.classList.add('now');},(at-ac.currentTime)*1000);});});
+  setTimeout(()=>{if(tok!==sgTok)return;SL.querySelectorAll('.sy').forEach(x=>x.classList.remove('now','past'));
+    C.textContent=sgRound<4?'Super! Weiter zur nächsten Runde →':'Geschafft! ⭐ Du kannst Strophe '+strophe+' auswendig!';},(t-ac.currentTime)*1000+300);}
+document.getElementById('star').onclick=sgOpen;
+document.getElementById('sgPlay').onclick=sgPlay;
+document.getElementById('sgNext').onclick=()=>{sgStop();if(sgRound<4)sgRound++;sgRender();};
+document.getElementById('sgX').onclick=()=>{sgStop();SG.classList.remove('show');};
 document.getElementById('win').onclick=e=>{if(e.target.id==='win')e.currentTarget.classList.remove('show');};
 document.getElementById('again').onclick=()=>{document.getElementById('win').classList.remove('show');playAll();};
 const P=new URLSearchParams(location.search);strophe=[1,2,3].includes(+P.get('s'))?+P.get('s'):2;level=[1,2,3].includes(+P.get('l'))?+P.get('l'):1;
