@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klangauswahl – Melodiebausteine</title>
+<style>
+:root{--or:#E08A00;--or2:#F5A524;--gold:#F2B705;--ink:#3B2410;--soft:#8a6a3a;--line:#F0D9A6}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Avenir Next","Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#FFFAF0,#FFE9C4)}
+.wrap{max-width:1100px;margin:0 auto;padding:26px 20px 30px}
+h1{margin:0;font-size:32px;font-weight:900}
+.sub{margin:6px 0 20px;font-size:17px;font-weight:700;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.k{background:rgba(255,255,255,.92);border:1.5px solid rgba(224,138,0,.2);border-radius:24px;padding:16px 18px 18px;box-shadow:0 10px 26px rgba(160,100,20,.09);transition:box-shadow .25s,transform .2s}
+.k.playing{box-shadow:0 0 0 4px rgba(242,183,5,.55),0 14px 30px rgba(242,183,5,.35);transform:translateY(-2px)}
+.k .hd{display:flex;align-items:center;gap:12px}
+.k .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:linear-gradient(180deg,#FFF3CF,#FFE29A)}
+.k h2{margin:0;font-size:22px;font-weight:900}.k h2 small{display:block;font-size:14px;font-weight:700;color:var(--soft)}
+.k .bs{height:74px;margin:12px 0;border-radius:14px;background:linear-gradient(180deg,#FFFDF6,#FFF2D2);border:1.5px solid rgba(224,138,0,.3)}
+.k .bs svg{width:100%;height:100%;display:block}
+.nt{transition:transform .12s,fill .12s;transform-box:fill-box;transform-origin:center;fill:#E08A00}
+.nt.on{fill:#FF5E3A;transform:scale(1.28);filter:drop-shadow(0 0 5px rgba(255,120,60,.85))}
+.k .b{display:flex;gap:8px;flex-wrap:wrap}
+button,a.go{border:0;font:inherit;font-weight:800;font-size:15px;padding:9px 16px;border-radius:24px;cursor:pointer;color:#fff;background:linear-gradient(180deg,var(--or2),var(--or));box-shadow:0 4px 0 #b86f00;text-decoration:none}
+button.alt{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:0 4px 0 rgba(224,138,0,.18)}
+a.go{background:linear-gradient(180deg,#5B95E6,#3F7FD6);box-shadow:0 4px 0 #2a5ea6;margin-left:auto}
+.tag{display:inline-block;margin-left:8px;font-size:12px;font-weight:800;color:#fff;background:var(--gold);border-radius:10px;padding:2px 8px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎵 Klangauswahl für die Melodiebausteine</h1>
+  <div class="sub">Gleiche Melodie, verschiedene Klänge – einfach anhören und vergleichen.</div>
+  <div class="grid" id="grid"></div>
+</div>
+<script src="klang.js"></script>
+<script>
+const PH=[[[65,1],[69,1],[72,1],[72,1.5],[74,.5],[72,1],[69,2]],[[65,1],[67,1],[67,1],[65,1],[67,1],[69,3]],
+          [[65,1],[69,1],[72,1],[72,1.5],[74,.5],[72,1],[69,2]],[[65,1],[67,1],[67,1],[65,1],[62,1],[60,2],[70,2]]];
+const STEP={60:-2,62:-1,64:0,65:1,67:2,69:3,70:4,72:5,74:6};const Q=60/92;
+const INFO={klavier:['🎹','warm und klar – der Klassiker'],marimba:['🪘','holzig und weich'],glocken:['🔔','glitzernd und weihnachtlich'],
+  harfe:['🪕','gezupft, wie eine Harfe oder Gitarre'],orgel:['⛪','wie in der Gospelkirche'],floete:['🪈','luftig und sanft – gut zum Mitsingen'],chor:['🎤','wie ein Gospelchor']};
+function svg(ph){const W=600,top=18,gap=21,pl=30,pr=22,beats=ph.reduce((a,[,d])=>a+d,0),u=(W-pl-pr)/beats;
+  let s='<svg viewBox="0 0 600 140">';for(let i=0;i<5;i++)s+=`<line x1="20" y1="${top+i*gap}" x2="586" y2="${top+i*gap}" stroke="#8a6a35" stroke-width="2" opacity=".35"/>`;
+  let x=pl;ph.forEach(([m,d],i)=>{const y=top+4*gap-STEP[m]*gap/2,r=9.5;
+    s+=d>=1.5?`<rect class="nt" x="${x}" y="${y-r}" width="${d*u-10}" height="${2*r}" rx="${r}"/>`:`<circle class="nt" cx="${x+r}" cy="${y}" r="${d<1?r*.8:r}"/>`;x+=d*u;});
+  return s+'</svg>';}
+let timers=[];
+function stop(){timers.forEach(clearTimeout);timers=[];Klang.stopAll();document.querySelectorAll('.playing').forEach(x=>x.classList.remove('playing'));document.querySelectorAll('.nt.on').forEach(x=>x.classList.remove('on'));}
+function run(card,kind,lines){stop();Klang.set(kind);const ac=Klang.ac;let t=ac.currentTime+0.08;const nts=[...card.querySelectorAll('.nt')];card.classList.add('playing');
+  lines.forEach(ph=>{ph.forEach(([m,d],i)=>{Klang.note(t,m,d*Q);const on=(t-ac.currentTime)*1000;
+    timers.push(setTimeout(()=>nts[i]&&nts[i].classList.add('on'),on));timers.push(setTimeout(()=>nts[i]&&nts[i].classList.remove('on'),on+d*Q*1000-40));t+=d*Q;});});
+  timers.push(setTimeout(()=>card.classList.remove('playing'),(t-ac.currentTime)*1000));}
+const G=document.getElementById('grid');
+Object.entries(Klang.NAMES).forEach(([k,name])=>{const c=document.createElement('div');c.className='k';
+  c.innerHTML=`<div class="hd"><div class="ic">${INFO[k][0]}</div><h2>${name}${k===Klang.kind?'<span class="tag">jetzt im Spiel</span>':''}<small>${INFO[k][1]}</small></h2></div>
+  <div class="bs">${svg(PH[0])}</div><div class="b"><button data-a="1">▶ Zeile 1</button><button class="alt" data-a="4">▶ ganze Strophe</button>
+  <a class="go" href="strophen.html?s=3&l=1&klang=${k}" target="_blank">Im Spiel ↗</a></div>`;
+  c.querySelector('[data-a="1"]').onclick=()=>run(c,k,[PH[0]]);c.querySelector('[data-a="4"]').onclick=()=>run(c,k,PH);G.appendChild(c);});
+</script>
+</body>
+</html>
