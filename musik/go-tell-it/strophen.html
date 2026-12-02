@@ -170,7 +170,7 @@ const TEXT={1:["While shepherds kept their watching","o'er silent flocks by nigh
 const SYL={1:[["While","shep-","herds","kept","their","watch-","ing"],["o'er","si-","lent","flocks","by","night,"],["be-","hold,","through-","out","the","hea-","vens"],["there","shone","a","ho-","ly","light."]],
  2:[["The","shep-","herds","feared","and","trem-","bled"],["when","low","a-","bove","the","earth"],["rang","out","the","an-","gels'","cho-","rus"],["that","hailed","our","Sav-","iour's","birth."]],
  3:[["And","lo!","When","they","had","heard","it,"],["they","all","bowed","down","to","pray."],["Then","tra-","velled","on","to-","ge-","ther"],["to","where","the","Ba-","by","lay."]],
- r:[["Go,","tell","it","on","the","moun-","tain,"],["o-","ver","the","hills","and","ev-","ery-","where;"],["go,","tell","it","on","the","moun-","tain"],["that","Je-","sus","Christ","is","born."]]};
+ r:[["Go,","tell","it","on","the","moun-","tain,"],["o-","ver","the","hills","and","ev-","e-","ry-","where;"],["go,","tell","it","on","the","moun-","tain"],["that","Je-","sus","Christ","is","born."]]};
 let DUR=[[1,1,1,1.5,.5,1,2],[1,1,1,1,1,3],[1,1,1,1.5,.5,1,2],[1,1,1,1,1,4]];
 // Melodie (alle Strophen gleich): [MIDI, Schläge]
 let PH=[[[65,1],[69,1],[72,1],[72,1.5],[74,.5],[72,1],[69,2]],[[65,1],[67,1],[67,1],[65,1],[67,1],[69,3]],
@@ -187,14 +187,15 @@ const NAME=isR?'Refrain':'Strophe '+strophe;
 // Note → Silbe (Bindebögen im Refrain); null = eine Silbe pro Ton
 let N2S=null;
 if(isR){
-  DUR=[[2,.75,.25,.75,.25,2,2],[.5,1,.5,1,1,1,1,2],[2,.75,.25,.75,.25,2,1],[1,.5,1.5,1,1,3]];
+  // Refrain so, wie ihn Herr Kirchinger singt (eigene Fassung)
+  DUR=[[2,.75,.25,.75,.25,2,2],[1,.75,.25,1,1,1,1,1,1],[2,.75,.25,.75,.25,2,1],[1,1,1,1,1,4]];
   PH=[[[69,2],[69,.75],[67,.25],[65,.75],[62,.25],[60,2],[65,2]],
-      [[67,.5],[67,1],[65,.5],[67,1],[65,1],[69,.5],[67,.5],[65,1],[62,.5],[60,1.5]],
+      [[67,1],[67,.75],[65,.25],[67,1],[65,1],[69,1],[72,1],[74,1],[72,1]],
       [[69,2],[69,.75],[67,.25],[65,.75],[62,.25],[60,2],[65,1]],
-      [[70,1],[69,.5],[69,1.5],[67,.75],[65,.25],[67,1],[65,3]]];
+      [[70,1],[69,1],[69,1],[67,1],[67,1],[65,4]]];
   WRONG=[[[65,2],[65,.75],[67,.25],[69,.75],[72,.25],[72,2],[69,2]],
-         [[69,.5],[69,1],[70,.5],[69,1],[67,1],[65,.5],[67,.5],[69,1],[72,.5],[72,1.5]]];
-  N2S=[[0,1,2,3,4,5,6],[0,1,2,3,4,5,5,6,7,7],[0,1,2,3,4,5,6],[0,1,2,3,3,4,5]];
+         [[69,1],[69,.75],[70,.25],[69,1],[67,1],[65,1],[64,1],[62,1],[60,1]]];
+  N2S=null;
   document.title='Go, tell it on the mountain – Refrain';
   document.getElementById('tipp').textContent='💡 Tipp: ganzen Refrain anhören';
   document.getElementById('again').textContent='▶ Refrain mitsingen';
