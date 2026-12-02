@@ -268,7 +268,7 @@ function deal(){pool.innerHTML='';
 function clearMarks(){rows.querySelectorAll('.slot').forEach(s=>s.classList.remove('ok','bad'));}
 
 document.getElementById('check').onclick=()=>{let all=true;rows.querySelectorAll('.slot').forEach((s,i)=>{const b=s.querySelector('.bs');s.classList.remove('ok','bad');void s.offsetWidth;
-  if(!b){all=false;return;}const ok=b.dataset.k===JSON.stringify(PH[i]);s.classList.add(ok?'ok':'bad');if(!ok)all=false;});
+  if(!b){all=false;return;}const ok=b.dataset.k===JSON.stringify(PH[i])||(isR&&(i===0||i===2)&&b.dataset.k===JSON.stringify(PH[2-i]));s.classList.add(ok?'ok':'bad');if(!ok)all=false;});
   if(all)setTimeout(win,350);};
 function playAll(){stopAll();let t=Klang.ac.currentTime+0.12;const rs=[...rows.querySelectorAll('.row')];
   PH.forEach((p,i)=>{t=play(p,null,t,rs[i]);});}
