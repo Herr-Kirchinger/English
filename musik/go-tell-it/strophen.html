@@ -165,22 +165,41 @@ header{margin-bottom:10px}
 (function(){
 const TEXT={1:["While shepherds kept their watching","o'er silent flocks by night,","behold, throughout the heavens","there shone a holy light."],
  2:["The shepherds feared and trembled","when low above the earth","rang out the angels' chorus","that hailed our Saviour's birth."],
- 3:["And lo! When they had heard it,","they all bowed down to pray.","Then travelled on together","to where the Baby lay."]};
+ 3:["And lo! When they had heard it,","they all bowed down to pray.","Then travelled on together","to where the Baby lay."],
+ r:["Go, tell it on the mountain,","over the hills and everywhere;","go, tell it on the mountain","that Jesus Christ is born."]};
 const SYL={1:[["While","shep-","herds","kept","their","watch-","ing"],["o'er","si-","lent","flocks","by","night,"],["be-","hold,","through-","out","the","hea-","vens"],["there","shone","a","ho-","ly","light."]],
  2:[["The","shep-","herds","feared","and","trem-","bled"],["when","low","a-","bove","the","earth"],["rang","out","the","an-","gels'","cho-","rus"],["that","hailed","our","Sav-","iour's","birth."]],
- 3:[["And","lo!","When","they","had","heard","it,"],["they","all","bowed","down","to","pray."],["Then","tra-","velled","on","to-","ge-","ther"],["to","where","the","Ba-","by","lay."]]};
-const DUR=[[1,1,1,1.5,.5,1,2],[1,1,1,1,1,3],[1,1,1,1.5,.5,1,2],[1,1,1,1,1,4]];
+ 3:[["And","lo!","When","they","had","heard","it,"],["they","all","bowed","down","to","pray."],["Then","tra-","velled","on","to-","ge-","ther"],["to","where","the","Ba-","by","lay."]],
+ r:[["Go,","tell","it","on","the","moun-","tain,"],["o-","ver","the","hills","and","ev-","ery-","where;"],["go,","tell","it","on","the","moun-","tain"],["that","Je-","sus","Christ","is","born."]]};
+let DUR=[[1,1,1,1.5,.5,1,2],[1,1,1,1,1,3],[1,1,1,1.5,.5,1,2],[1,1,1,1,1,4]];
 // Melodie (alle Strophen gleich): [MIDI, Schläge]
-const PH=[[[65,1],[69,1],[72,1],[72,1.5],[74,.5],[72,1],[69,2]],[[65,1],[67,1],[67,1],[65,1],[67,1],[69,3]],
+let PH=[[[65,1],[69,1],[72,1],[72,1.5],[74,.5],[72,1],[69,2]],[[65,1],[67,1],[67,1],[65,1],[67,1],[69,3]],
           [[65,1],[69,1],[72,1],[72,1.5],[74,.5],[72,1],[69,2]],[[65,1],[67,1],[67,1],[65,1],[62,1],[60,2],[70,2]]];
 // falsche Bausteine (gleiche Rhythmen, andere Tonhöhen)
-const WRONG=[[[72,1],[69,1],[65,1],[65,1.5],[64,.5],[65,1],[69,2]],[[60,1],[62,1],[62,1],[65,1],[67,1],[69,2],[72,2]],
+let WRONG=[[[72,1],[69,1],[65,1],[65,1.5],[64,.5],[65,1],[69,2]],[[60,1],[62,1],[62,1],[65,1],[67,1],[69,2],[72,2]],
              [[72,1],[70,1],[70,1],[72,1],[70,1],[69,3]],[[65,1],[69,1],[72,1],[74,1.5],[72,.5],[69,1],[65,2]]];
 const STEP={60:-2,62:-1,64:0,65:1,67:2,69:3,70:4,72:5,74:6,76:7};
 const Q=60/92;
 const P=new URLSearchParams(location.search);
-const strophe=[1,2,3].includes(+P.get('s'))?+P.get('s'):2, level=[1,2,3].includes(+P.get('l'))?+P.get('l'):1;
-document.getElementById('badge').innerHTML='Strophe '+strophe+' · <b>'+'★'.repeat(level)+'</b>';
+const isR=P.get('s')==='r';
+const strophe=isR?'r':([1,2,3].includes(+P.get('s'))?+P.get('s'):2), level=[1,2,3].includes(+P.get('l'))?+P.get('l'):1;
+const NAME=isR?'Refrain':'Strophe '+strophe;
+// Note → Silbe (Bindebögen im Refrain); null = eine Silbe pro Ton
+let N2S=null;
+if(isR){
+  DUR=[[2,.75,.25,.75,.25,2,2],[.5,1,.5,1,1,1,1,2],[2,.75,.25,.75,.25,2,1],[1,.5,1.5,1,1,3]];
+  PH=[[[69,2],[69,.75],[67,.25],[65,.75],[62,.25],[60,2],[65,2]],
+      [[67,.5],[67,1],[65,.5],[67,1],[65,1],[69,.5],[67,.5],[65,1],[62,.5],[60,1.5]],
+      [[69,2],[69,.75],[67,.25],[65,.75],[62,.25],[60,2],[65,1]],
+      [[70,1],[69,.5],[69,1.5],[67,.75],[65,.25],[67,1],[65,3]]];
+  WRONG=[[[65,2],[65,.75],[67,.25],[69,.75],[72,.25],[72,2],[69,2]],
+         [[69,.5],[69,1],[70,.5],[69,1],[67,1],[65,.5],[67,.5],[69,1],[72,.5],[72,1.5]]];
+  N2S=[[0,1,2,3,4,5,6],[0,1,2,3,4,5,5,6,7,7],[0,1,2,3,4,5,6],[0,1,2,3,3,4,5]];
+  document.title='Go, tell it on the mountain – Refrain';
+  document.getElementById('tipp').textContent='💡 Tipp: ganzen Refrain anhören';
+  document.getElementById('again').textContent='▶ Refrain mitsingen';
+}
+document.getElementById('badge').innerHTML=NAME+' · <b>'+'★'.repeat(level)+'</b>';
 
 /* Schnee */
 const SN=document.getElementById('snow');for(let i=0;i<14;i++){const f=document.createElement('i');f.className='flake';
@@ -206,9 +225,10 @@ function stopAll(){TOK++;TIMERS.forEach(clearTimeout);TIMERS=[];Klang.stopAll();
   document.querySelectorAll('.row.hl').forEach(x=>x.classList.remove('hl'));document.querySelectorAll('.sl.on,.sl.past').forEach(x=>x.classList.remove('on','past'));}
 function play(ph,el,t0,row){const ac=Klang.ac;if(t0===undefined)stopAll();const tok=TOK;let t=(t0===undefined?ac.currentTime+0.06:t0);const st=t;
   const notes=el?[...el.querySelectorAll('.nt')]:[],syl=row?[...row.querySelectorAll('.sl')]:[];
+  const li=row&&row.parentElement?[...row.parentElement.children].indexOf(row):-1,MAP=(N2S&&li>=0&&N2S[li]&&N2S[li].length===ph.length)?N2S[li]:null;
   ph.forEach(([m,d],i)=>{Klang.note(t,m,d*Q);const on=(t-ac.currentTime)*1000,off=on+d*Q*1000-40;
     if(notes[i]){later(on,()=>{if(tok===TOK)notes[i].classList.add('on');});later(off,()=>notes[i].classList.remove('on'));}
-    if(syl.length){const k=Math.min(i,syl.length-1);later(on,()=>{if(tok!==TOK)return;syl.forEach((s,j)=>{s.classList.toggle('on',j===k);s.classList.toggle('past',j<k);});});}
+    if(syl.length){const k=MAP?MAP[i]:Math.min(i,syl.length-1);later(on,()=>{if(tok!==TOK)return;syl.forEach((s,j)=>{s.classList.toggle('on',j===k);s.classList.toggle('past',j<k);});});}
     t+=d*Q;});
   const end=(t-ac.currentTime)*1000;
   if(el){later((st-ac.currentTime)*1000,()=>{if(tok===TOK)el.classList.add('playing');});later(end,()=>el.classList.remove('playing'));}
@@ -271,7 +291,7 @@ function sgRender(){SL.innerHTML=SYL[strophe].map((line,k)=>'<div class="kl">'+w
   document.getElementById('sgHint').style.visibility=(sgPlayed||n>=all)?'hidden':'visible';
   document.getElementById('sgNext').style.display=sgPlayed&&n<all?'':'none';document.getElementById('sgPlay').textContent=sgPlayed?'↻ Nochmal':'▶ Los geht\'s';}
 function sgOpen(){document.getElementById('win').classList.remove('show');sgRound=1;sgGone=new Set();sgPick={};sgPlayed=false;
-  document.getElementById('sgSub').textContent='Strophe '+strophe+' – sing leise mit!';document.getElementById('sgC').textContent='';sgRender();SG.classList.add('show');}
+  document.getElementById('sgSub').textContent=NAME+' – sing leise mit!';document.getElementById('sgC').textContent='';sgRender();SG.classList.add('show');}
 function sgStop(){stopAll();SL.querySelectorAll('.sy').forEach(x=>x.classList.remove('now','past'));}
 function sgPlay(){if(!sgPlayed){Object.entries(sgPick).forEach(([k,w])=>{if(w!==undefined)sgGone.add(k+':'+w);});sgPick={};sgPlayed=true;sgRender();}
   sgStop();const ac=Klang.ac,tok=TOK,C=document.getElementById('sgC');let t=ac.currentTime+0.15;
@@ -281,7 +301,7 @@ function sgPlay(){if(!sgPlayed){Object.entries(sgPick).forEach(([k,w])=>{if(w!==
     later((at-ac.currentTime)*1000,()=>{if(tok!==TOK)return;SL.querySelectorAll('.sy.now').forEach(x=>{x.classList.remove('now');x.classList.add('past');});
       const el=SL.querySelector(`.sy[data-k="${k}"][data-i="${i}"]`);if(el)el.classList.add('now');});});});
   later((t-ac.currentTime)*1000+300,()=>{if(tok!==TOK)return;SL.querySelectorAll('.sy').forEach(x=>x.classList.remove('now','past'));
-    const done=sgGone.size>=totalWords();C.textContent=done?'Geschafft! ⭐ Du kannst Strophe '+strophe+' auswendig!':'Super! Weiter zur nächsten Runde →';if(done)fanfare();});}
+    const done=sgGone.size>=totalWords();C.textContent=done?'Geschafft! ⭐ Du kannst '+(isR?'den Refrain':'Strophe '+strophe)+' auswendig!':'Super! Weiter zur nächsten Runde →';if(done)fanfare();});}
 document.getElementById('star').onclick=sgOpen;
 document.getElementById('sgPlay').onclick=sgPlay;
 document.getElementById('sgNext').onclick=()=>{sgStop();sgRound++;sgPlayed=false;document.getElementById('sgC').textContent='';sgRender();};
