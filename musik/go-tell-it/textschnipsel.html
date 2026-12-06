@@ -26,7 +26,7 @@ h1 small{display:block;font-size:14px;font-weight:700;color:var(--soft);margin-t
 .steps i.fin{background:var(--ok);border-color:var(--ok);color:#fff}
 .task{font-weight:800;font-size:18px;color:var(--soft);margin:0 2px 10px}
 .slots{display:flex;flex-direction:column;gap:10px}
-.slot{display:flex;align-items:center;gap:14px;min-height:74px;border:2.5px dashed #E8C27A;border-radius:20px;background:rgba(255,250,236,.8);padding:8px 12px;position:relative;transition:background .15s,border-color .15s}
+.slot{display:flex;align-items:center;gap:14px;min-height:88px;border:2.5px dashed #E8C27A;border-radius:20px;background:rgba(255,250,236,.8);padding:8px 12px;position:relative;transition:background .15s,border-color .15s}
 .slot .nr{width:40px;height:40px;border-radius:50%;background:linear-gradient(180deg,#FFD45A,var(--gold));font-weight:800;font-size:21px;display:grid;place-items:center;flex:none}
 .slot.filled{border-style:solid;border-color:rgba(224,138,0,.3);background:#FFFBF0}
 .slot.ok{border:2.5px solid var(--ok);background:#F0FAF8}
@@ -36,6 +36,8 @@ h1 small{display:block;font-size:14px;font-weight:700;color:var(--soft);margin-t
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .card{font-weight:800;font-size:clamp(19px,2.5vw,27px);line-height:1.2;background:#fff;border:2px solid rgba(224,138,0,.28);border-radius:16px;padding:12px 18px;box-shadow:0 5px 14px rgba(160,100,20,.12);cursor:pointer;transition:transform .12s}
 .card:active{transform:scale(.97)}
+.card b{display:block;font-weight:800}
+.card small{display:block;font-size:clamp(14px,1.6vw,17px);font-weight:700;color:var(--soft);margin-top:3px;line-height:1.25}
 .slot .card{flex:1;box-shadow:none;border-color:transparent;background:transparent;padding:4px 4px}
 .slot.fixed .card{color:var(--ok)}
 .poolhd{margin:18px 2px 8px;font-weight:800;font-size:18px;color:var(--soft)}
@@ -87,9 +89,11 @@ h1 small{display:block;font-size:14px;font-weight:700;color:var(--soft);margin-t
 <script>
 const ST={4:["Down in a lonely manger","the humble Christ was born,","and God sent out salvation","that blessed Christmas morn."],
           5:["I too am like a shepherd,","my flock of days to guard,","each day finds time for praying,","from this I won’t retard."]};
+const DE={4:["In einer einsamen Krippe","kam Jesus Christus zur Welt,","und Gott schickte die Rettung","an diesem gesegneten Weihnachtsmorgen."],
+          5:["Auch ich bin wie ein Hirte","und hüte meine Tage wie eine Herde,","jeden Tag finde ich Zeit zum Beten,","davon lasse ich nicht ab."]};
 let s=4, fixed=0;
 const slotsEl=document.getElementById('slots'),poolEl=document.getElementById('pool'),msg=document.getElementById('msg');
-function card(i){const c=document.createElement('div');c.className='card';c.textContent=ST[s][i];c.dataset.i=i;c.onclick=()=>tap(c);return c;}
+function card(i){const c=document.createElement('div');c.className='card';const e=document.createElement('b'),g=document.createElement('small');e.textContent=ST[s][i];g.textContent=DE[s][i];c.append(e,g);c.dataset.i=i;c.onclick=()=>tap(c);return c;}
 function slots(){return [...slotsEl.children];}
 function build(){fixed=0;msg.textContent='';msg.className='msg';
   document.getElementById('task').textContent='Strophe '+s+': Bringe die vier Zeilen in die richtige Reihenfolge.';
