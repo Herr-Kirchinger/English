@@ -35,7 +35,11 @@ h1 small{display:block;font-size:14px;font-weight:700;color:var(--soft);margin-t
 .slot.ok::after{content:"✓";background:var(--ok)}.slot.bad::after{content:"✕";background:var(--bad)}
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .card{font-weight:800;font-size:clamp(19px,2.5vw,27px);line-height:1.2;background:#fff;border:2px solid rgba(224,138,0,.28);border-radius:16px;padding:12px 18px;box-shadow:0 5px 14px rgba(160,100,20,.12);cursor:pointer;transition:transform .12s}
-.card:active{transform:scale(.97)}
+.card{touch-action:none}
+.card.dragging{opacity:.3}
+.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;transform:rotate(-1.5deg) scale(1.03);box-shadow:0 16px 34px rgba(90,55,10,.28)!important;background:#fff!important;border-color:var(--gold)!important}
+.slot.over{border-color:var(--or);border-style:solid;background:rgba(242,183,5,.18)}
+.pool.over{border-color:var(--or);background:rgba(242,183,5,.12)}
 .card b{display:block;font-weight:800}
 .card small{display:block;font-size:clamp(14px,1.6vw,17px);font-weight:700;color:var(--soft);margin-top:3px;line-height:1.25}
 .slot .card{flex:1;box-shadow:none;border-color:transparent;background:transparent;padding:4px 4px}
@@ -71,7 +75,7 @@ h1 small{display:block;font-size:14px;font-weight:700;color:var(--soft);margin-t
   <div id="game">
     <div class="task" id="task"></div>
     <div class="slots" id="slots"></div>
-    <div class="poolhd">Tippe die Zeilen in der richtigen Reihenfolge an:</div>
+    <div class="poolhd">Zieht die Zeilen an die richtige Stelle (oder tippt sie an):</div>
     <div class="pool" id="pool"></div>
     <div class="bar">
       <button class="btn go" id="check">✓ Prüfen</button>
@@ -93,7 +97,7 @@ const DE={4:["In einer einsamen Krippe","kam Jesus Christus zur Welt,","und Gott
           5:["Auch ich bin wie ein Hirte","und hüte meine Tage wie eine Herde,","jeden Tag finde ich Zeit zum Beten,","davon lasse ich nicht ab."]};
 let s=4, fixed=0;
 const slotsEl=document.getElementById('slots'),poolEl=document.getElementById('pool'),msg=document.getElementById('msg');
-function card(i){const c=document.createElement('div');c.className='card';const e=document.createElement('b'),g=document.createElement('small');e.textContent=ST[s][i];g.textContent=DE[s][i];c.append(e,g);c.dataset.i=i;c.onclick=()=>tap(c);return c;}
+function card(i){const c=document.createElement('div');c.className='card';const e=document.createElement('b'),g=document.createElement('small');e.textContent=ST[s][i];g.textContent=DE[s][i];c.append(e,g);c.dataset.i=i;c.addEventListener('pointerdown',down);return c;}
 function slots(){return [...slotsEl.children];}
 function build(){fixed=0;msg.textContent='';msg.className='msg';
   document.getElementById('task').textContent='Strophe '+s+': Bringe die vier Zeilen in die richtige Reihenfolge.';
@@ -101,6 +105,29 @@ function build(){fixed=0;msg.textContent='';msg.className='msg';
   slotsEl.innerHTML='';for(let k=0;k<4;k++){const d=document.createElement('div');d.className='slot';d.innerHTML='<div class="nr">'+(k+1)+'</div>';slotsEl.appendChild(d);}
   poolEl.innerHTML='';let o=[0,1,2,3];do{o.sort(()=>Math.random()-.5);}while(o.join()==='0,1,2,3');o.forEach(i=>poolEl.appendChild(card(i)));
   document.getElementById('next').style.display='none';document.getElementById('check').style.display='';document.getElementById('help').style.display='';}
+function filled(){slots().forEach(x=>x.classList.toggle('filled',!!x.querySelector('.card')));}
+let drag=null;
+function down(e){const c=e.currentTarget;if(c.parentElement.classList.contains('fixed'))return;e.preventDefault();
+  drag={c,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,g:null};c.setPointerCapture(e.pointerId);
+  c.addEventListener('pointermove',move);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);}
+function under(x,y){if(drag.g)drag.g.style.visibility='hidden';const el=document.elementFromPoint(x,y);if(drag.g)drag.g.style.visibility='';
+  if(!el)return null;return el.closest('.slot')||el.closest('#pool');}
+function move(e){if(!drag||e.pointerId!==drag.id)return;
+  if(!drag.moved){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.moved=true;
+    const r=drag.c.getBoundingClientRect(),g=drag.c.cloneNode(true);g.classList.add('ghost');g.style.width=r.width+'px';
+    drag.ox=drag.x-r.left;drag.oy=drag.y-r.top;document.body.appendChild(g);drag.g=g;drag.c.classList.add('dragging');
+    slots().forEach(x=>x.classList.remove('ok','bad'));msg.textContent='';}
+  drag.g.style.left=(e.clientX-drag.ox)+'px';drag.g.style.top=(e.clientY-drag.oy)+'px';
+  const t=under(e.clientX,e.clientY);slots().forEach(x=>x.classList.toggle('over',x===t&&!x.classList.contains('fixed')));poolEl.classList.toggle('over',t===poolEl);}
+function up(e){if(!drag||e.pointerId!==drag.id)return;const d=drag;
+  d.c.removeEventListener('pointermove',move);d.c.removeEventListener('pointerup',up);d.c.removeEventListener('pointercancel',up);
+  if(!d.moved){drag=null;tap(d.c);return;}
+  const t=under(e.clientX,e.clientY);drag=null;d.g.remove();d.c.classList.remove('dragging');
+  slots().forEach(x=>x.classList.remove('over'));poolEl.classList.remove('over');
+  if(t&&t.classList.contains('slot')&&!t.classList.contains('fixed')){const occ=t.querySelector('.card'),from=d.c.parentElement;
+    if(occ&&occ!==d.c){(from.classList.contains('slot')?from:poolEl).appendChild(occ);}t.appendChild(d.c);}
+  else if(t===poolEl){poolEl.appendChild(d.c);}
+  filled();}
 function tap(c){slots().forEach(x=>x.classList.remove('ok','bad'));msg.textContent='';
   if(c.parentElement===poolEl){const free=slots().find(x=>!x.querySelector('.card'));if(free){free.appendChild(c);free.classList.add('filled');}}
   else{const sl=c.parentElement;if(sl.classList.contains('fixed'))return;sl.classList.remove('filled');poolEl.appendChild(c);}}
