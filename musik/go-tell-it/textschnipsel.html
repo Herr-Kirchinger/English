@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Textschnipsel – Go, tell it on the mountain</title>
+<style>
+:root{--or:#E08A00;--gold:#F2B705;--ink:#3B2410;--soft:#8a6a3a;--line:#F0D9A6;--ok:#2A9D8F;--bad:#E8625A}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font-family:"Avenir Next","Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;overflow-x:hidden}
+body{background:linear-gradient(180deg,#FFFAF0 0%,#FFF3DA 55%,#FFE7BF 100%);min-height:100vh}
+.sky{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.glow{position:absolute;right:-120px;top:-160px;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,102,.55) 0%,rgba(255,214,102,.18) 35%,transparent 65%)}
+.mtn{position:absolute;left:0;right:0;bottom:0;width:100%;height:26vh}
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:14px 18px 24px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.logo{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE27A,var(--gold) 45%,var(--or) 100%);display:grid;place-items:center;box-shadow:0 6px 18px rgba(224,138,0,.35);flex:none}
+.logo svg{width:30px;height:30px}
+h1{margin:0;font-size:clamp(21px,2.6vw,28px);line-height:1.08;font-weight:800}
+h1 small{display:block;font-size:14px;font-weight:700;color:var(--soft);margin-top:2px}
+.sp{flex:1}
+.steps{display:flex;gap:8px}
+.steps i{font-style:normal;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:21px;background:#fff;border:2px solid var(--line);color:#c9a25a}
+.steps i.on{background:linear-gradient(180deg,#FFD45A,var(--gold));border-color:var(--gold);color:var(--ink);box-shadow:0 4px 12px rgba(224,138,0,.3)}
+.steps i.fin{background:var(--ok);border-color:var(--ok);color:#fff}
+.task{font-weight:800;font-size:18px;color:var(--soft);margin:0 2px 10px}
+.slots{display:flex;flex-direction:column;gap:10px}
+.slot{display:flex;align-items:center;gap:14px;min-height:74px;border:2.5px dashed #E8C27A;border-radius:20px;background:rgba(255,250,236,.8);padding:8px 12px;position:relative;transition:background .15s,border-color .15s}
+.slot .nr{width:40px;height:40px;border-radius:50%;background:linear-gradient(180deg,#FFD45A,var(--gold));font-weight:800;font-size:21px;display:grid;place-items:center;flex:none}
+.slot.filled{border-style:solid;border-color:rgba(224,138,0,.3);background:#FFFBF0}
+.slot.ok{border:2.5px solid var(--ok);background:#F0FAF8}
+.slot.bad{border:2.5px solid var(--bad);background:#FFF2F1;animation:shake .45s}
+.slot.ok::after,.slot.bad::after{position:absolute;right:-10px;top:-10px;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:900;font-size:17px;display:grid;place-items:center}
+.slot.ok::after{content:"✓";background:var(--ok)}.slot.bad::after{content:"✕";background:var(--bad)}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.card{font-weight:800;font-size:clamp(19px,2.5vw,27px);line-height:1.2;background:#fff;border:2px solid rgba(224,138,0,.28);border-radius:16px;padding:12px 18px;box-shadow:0 5px 14px rgba(160,100,20,.12);cursor:pointer;transition:transform .12s}
+.card:active{transform:scale(.97)}
+.slot .card{flex:1;box-shadow:none;border-color:transparent;background:transparent;padding:4px 4px}
+.slot.fixed .card{color:var(--ok)}
+.poolhd{margin:18px 2px 8px;font-weight:800;font-size:18px;color:var(--soft)}
+.pool{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:80px;padding:12px;border-radius:22px;background:rgba(255,255,255,.55);border:1.5px dashed rgba(224,138,0,.25)}
+.bar{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:900;font-size:20px;border:0;border-radius:40px;padding:14px 26px;cursor:pointer;box-shadow:0 6px 16px rgba(160,100,20,.18)}
+.go{background:linear-gradient(180deg,#FFB94A,var(--or));color:#fff}
+.help{background:#fff;color:var(--soft);border:2px solid var(--line)}
+.next{background:var(--ok);color:#fff;display:none}
+.msg{margin-top:14px;font-weight:800;font-size:20px;min-height:28px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.done{display:none;text-align:center;padding:40px 20px}
+.done .big{font-size:clamp(34px,5vw,54px);font-weight:900;margin:10px 0}
+.done .arms{font-size:90px}
+.done p{font-size:22px;font-weight:800;color:var(--soft)}
+@media (max-width:700px){.pool{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="sky">
+  <div class="glow"></div>
+  <svg class="mtn" viewBox="0 0 1200 300" preserveAspectRatio="none"><path d="M0 300 L0 210 L140 120 L230 175 L380 60 L520 190 L640 130 L760 200 L900 90 L1040 180 L1200 120 L1200 300Z" fill="#F7E2B6" opacity=".7"/><path d="M0 300 L0 250 L180 190 L330 240 L470 170 L600 235 L760 180 L930 245 L1080 200 L1200 230 L1200 300Z" fill="#F2D59D" opacity=".75"/></svg>
+</div>
+<div class="wrap">
+  <header>
+    <div class="logo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5l2.7 6.1 6.6.6-5 4.4 1.5 6.5L12 16.7l-5.8 3.4 1.5-6.5-5-4.4 6.6-.6z"/></svg></div>
+    <h1>Textschnipsel ordnen<small>Go, tell it on the mountain</small></h1>
+    <div class="sp"></div>
+    <div class="steps"><i id="st4">4</i><i id="st5">5</i></div>
+  </header>
+  <div id="game">
+    <div class="task" id="task"></div>
+    <div class="slots" id="slots"></div>
+    <div class="poolhd">Tippe die Zeilen in der richtigen Reihenfolge an:</div>
+    <div class="pool" id="pool"></div>
+    <div class="bar">
+      <button class="btn go" id="check">✓ Prüfen</button>
+      <button class="btn help" id="help">💡 Hilfe</button>
+      <button class="btn next" id="next">Weiter zu Strophe 5 →</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div class="done" id="done">
+    <div class="arms">🙌</div>
+    <div class="big">Geschafft!</div>
+    <p>Strophe 4 und 5 sind richtig geordnet.<br>Verschränkt die Arme – dann weiß Herr Kirchinger, dass ihr fertig seid.</p>
+  </div>
+</div>
+<script>
+const ST={4:["Down in a lonely manger","the humble Christ was born,","and God sent out salvation","that blessed Christmas morn."],
+          5:["I too am like a shepherd,","my flock of days to guard,","each day finds time for praying,","from this I won’t retard."]};
+let s=4, fixed=0;
+const slotsEl=document.getElementById('slots'),poolEl=document.getElementById('pool'),msg=document.getElementById('msg');
+function card(i){const c=document.createElement('div');c.className='card';c.textContent=ST[s][i];c.dataset.i=i;c.onclick=()=>tap(c);return c;}
+function slots(){return [...slotsEl.children];}
+function build(){fixed=0;msg.textContent='';msg.className='msg';
+  document.getElementById('task').textContent='Strophe '+s+': Bringe die vier Zeilen in die richtige Reihenfolge.';
+  document.getElementById('st4').className=s===4?'on':'fin';document.getElementById('st5').className=s===5?'on':'';
+  slotsEl.innerHTML='';for(let k=0;k<4;k++){const d=document.createElement('div');d.className='slot';d.innerHTML='<div class="nr">'+(k+1)+'</div>';slotsEl.appendChild(d);}
+  poolEl.innerHTML='';let o=[0,1,2,3];do{o.sort(()=>Math.random()-.5);}while(o.join()==='0,1,2,3');o.forEach(i=>poolEl.appendChild(card(i)));
+  document.getElementById('next').style.display='none';document.getElementById('check').style.display='';document.getElementById('help').style.display='';}
+function tap(c){slots().forEach(x=>x.classList.remove('ok','bad'));msg.textContent='';
+  if(c.parentElement===poolEl){const free=slots().find(x=>!x.querySelector('.card'));if(free){free.appendChild(c);free.classList.add('filled');}}
+  else{const sl=c.parentElement;if(sl.classList.contains('fixed'))return;sl.classList.remove('filled');poolEl.appendChild(c);}}
+document.getElementById('check').onclick=()=>{const ss=slots();let all=true,full=true;
+  ss.forEach((x,k)=>{const c=x.querySelector('.card');x.classList.remove('ok','bad');if(!c){full=false;all=false;return;}const r=+c.dataset.i===k;x.classList.add(r?'ok':'bad');if(!r)all=false;});
+  if(!full){msg.textContent='Es fehlen noch Zeilen.';msg.className='msg bad';return;}
+  if(all){msg.textContent='Super! Alles richtig. Lest die Strophe einmal leise zusammen.';msg.className='msg ok';
+    document.getElementById('check').style.display='none';document.getElementById('help').style.display='none';
+    if(s===4)document.getElementById('next').style.display='inline-block';else setTimeout(finish,1800);}
+  else{msg.textContent='Fast! Tippt die roten Zeilen an und versucht es nochmal.';msg.className='msg bad';}};
+document.getElementById('help').onclick=()=>{ // nächste Zeile richtig einsetzen
+  if(fixed>=3)return;const ss=slots(),k=fixed;const want=[...document.querySelectorAll('.card')].find(c=>+c.dataset.i===k);
+  ss.forEach(x=>x.classList.remove('ok','bad'));
+  const occ=ss[k].querySelector('.card');if(occ&&occ!==want){poolEl.appendChild(occ);}
+  if(want.parentElement.classList.contains('slot')&&want.parentElement!==ss[k])want.parentElement.classList.remove('filled');
+  ss[k].appendChild(want);ss[k].classList.add('filled','fixed');fixed++;msg.textContent='Zeile '+(k+1)+' steht jetzt richtig.';msg.className='msg';};
+document.getElementById('next').onclick=()=>{s=5;build();scrollTo({top:0,behavior:'smooth'});};
+function finish(){document.getElementById('game').style.display='none';document.getElementById('done').style.display='block';
+  document.getElementById('st5').className='fin';}
+build();
+</script>
+</body>
+</html>
