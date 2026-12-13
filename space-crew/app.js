@@ -189,7 +189,7 @@
   // ---------- Helfer ----------
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  function view(html) { $app.innerHTML = html; }
+  function view(html) { if (window.SC_CLEANUP_GAMES) window.SC_CLEANUP_GAMES(); $app.innerHTML = html; }
   function toast(t) {
     const el = document.createElement('div'); el.className = 'toast'; el.textContent = t;
     document.body.appendChild(el); setTimeout(() => el.remove(), 2200);
@@ -286,6 +286,7 @@
         const m = MISSIONS[p.key];
         const orb = `<div class="orb" style="--c:${p.color};--glow:${p.glow}">${pic('planet-' + ({ english: 'englisch', music: 'musik', maths: 'mathe' })[p.key], p.fb, 'orbpic')}`;
         if (!m) return `<div class="planet" style="opacity:.55">${orb}</div><span class="pname">${p.name}</span><div class="mtitle">Bald gibt's hier eine Mission!</div></div>`;
+        if (m.locked) return `<div class="planet" style="opacity:.55;filter:grayscale(.8)">${orb}<span class="badge lockb">Gesperrt</span></div><span class="pname">${p.name}</span><div class="mtitle">Gerade gesperrt – bald geht's weiter!</div></div>`;
         const st = me.data.missions[m.id] || { step: 0, done: false };
         const pct = Math.round(Math.min(st.step, m.steps.length) / m.steps.length * 100);
         const badge = st.done ? '<span class="badge done">✓</span>' : st.step === 0 ? '<span class="badge">NEU</span>' : '';
@@ -382,6 +383,7 @@
 
   function taskHTML(step) {
     const t = step.type || 'choose';
+    if (GAMES[t]) return GAMES[t].html(step);
     if (t === 'choose' || t === 'compare') {
       const opts = t === 'compare' ? ['<', '=', '>'].map((x, k) => ({ i: k, text: x })) : step.options.map((o, k) => Object.assign({ i: k }, o));
       const head = t === 'compare' ? `<div class="cmp"><span>${esc(step.a)}</span><b>?</b><span>${esc(step.b)}</span></div>` : '';
@@ -408,27 +410,28 @@
     return '';
   }
 
-  const VISUALS = { rakete: { img: 'symbol-rakete', lbl: 'Rakete' }, tasche: { img: 'en-schoolbag', lbl: 'Schoolbag' } };
+  const GAMES = window.SC_GAMES || {};   // Spiel-Schritte aus spiele.js (Noten fangen, Werkstatt, Memory …)
+  const VISUALS = { rakete: { img: 'symbol-rakete', lbl: 'Rakete' }, tasche: { img: 'en-schoolbag', lbl: 'Schoolbag' }, planet: { img: 'planet-musik', lbl: 'Melodia' } };
   function rocketPanel(done, total, launch, kind) {
     const V = VISUALS[kind || 'rakete'], pct = Math.round(done / total * 100);
-    return `<div class="rocketpanel ${launch ? 'launch' : ''} ${kind === 'tasche' ? 'bag' : ''}">
+    return `<div class="rocketpanel ${launch ? 'launch' : ''} ${kind === 'tasche' ? 'bag' : ''} ${kind === 'planet' ? 'planet' : ''}">
       <div class="rk">${pic(V.img, '', 'rk-ghost')}${pic(V.img, '', 'rk-fill', `clip-path:inset(${100 - pct}% 0 0 0)`)}</div>
       <div class="rk-lbl">${V.lbl}: <b>${done}</b> / ${total}</div></div>`;
   }
 
   function missionView(p, m, i, total, practice) {
     const step = m.steps[i];
-    const say = practice ? (step.say || 'Üben!') : (i === 0 && m.intro ? m.intro + (step.stageIntro ? ' ' + step.stageIntro : '') : (step.stageIntro || step.say || (m.lang === 'en' ? 'Let’s go!' : 'Los geht’s!')));
+    const say = practice ? (step.say || step.stageIntro || 'Üben!') : (i === 0 && m.intro ? m.intro + (step.stageIntro ? ' ' + step.stageIntro : '') : (step.stageIntro || step.say || (m.lang === 'en' ? 'Let’s go!' : 'Los geht’s!')));
     const stage = stageOf(m, i);
     view(`<div class="mhead" style="background:${p.color}">
         <button class="icon-btn" id="back">← Station</button><span>${esc(practice ? 'Üben' : m.title)}</span>
         <div class="bar"><i style="width:${Math.round(i / total * 100)}%"></i></div><span>${i + 1}/${total}</span><span id="saved" class="saved"></span>
       </div>
-      <div class="screen mission">
+      <div class="screen mission ${GAMES[step.type] ? 'game' : ''}">
         <div class="mwrap ${m.visual ? 'has-rocket' : ''}">
           ${m.visual ? rocketPanel(i, total, false, m.visual) : ''}
           <div class="mright">
-            ${guide(p.guide, say, false, 120)}
+            ${guide(p.guide, say, false, GAMES[step.type] ? 100 : 120)}
             <div class="task">${stage ? `<div class="stage">${esc(stage)}</div>` : ''}${taskHTML(step)}</div>
           </div>
         </div>
@@ -437,12 +440,35 @@
     return step;
   }
 
-  function wireStep(step, m, p, onRight) {
+  function wireStep(step, m, p, onRight, state) {
     const t = step.type || 'choose', L = m.lang === 'en' ? 'en' : 'de';
     const sayEl = document.querySelector('.say');
     const right = () => { sayEl.textContent = pick(PRAISE[L]); setTimeout(onRight, 800); };
     const wrong = () => { sayEl.textContent = step.tip || RETRY[L]; };
     let locked = false;
+    if (GAMES[t]) {
+      const fig = document.querySelector('.guide .crewpic');
+      let moodT = null;
+      const ctx = {
+        state, lang: L, save: queueSave,
+        say: txt => { sayEl.textContent = txt; },
+        wrong: tip => { sayEl.textContent = tip || step.tip || RETRY[L]; },
+        right: (txt, ms) => {
+          if (locked) return; locked = true;
+          sayEl.textContent = txt || pick(PRAISE[L]);
+          const cur = $app.firstElementChild;   // nur weiter, wenn der Schritt noch angezeigt wird
+          setTimeout(() => { if ($app.firstElementChild === cur) onRight(); }, ms == null ? 900 : ms);
+        },
+        mood: happy => {
+          if (!fig || fig.tagName !== 'IMG') return;
+          fig.src = `${IMG}${p.guide}-${happy ? 'freut-sich' : 'normal'}.png`;
+          clearTimeout(moodT); if (happy) moodT = setTimeout(() => { fig.src = `${IMG}${p.guide}-normal.png`; }, 1800);
+        },
+        dance: on => { if (fig) fig.classList.toggle('dance', !!on); }
+      };
+      GAMES[t].wire(step, ctx);
+      return;
+    }
     if (t === 'listen') {
       const spk = document.getElementById('spk');
       spk.onclick = () => speak(step.word);
@@ -512,14 +538,31 @@
 
   function renderMission(pkey) {
     const p = PLANETS.find(x => x.key === pkey), m = MISSIONS[pkey];
+    if (!m || m.locked) return renderStation(false);
     const st = missionState(m);
     if (st.done) return renderDone(p, m, true);
     if (st.step >= m.steps.length) return finishMission(p, m, st);
+    if (m.steps[st.step].story && st.card !== st.step) return renderStory(p, m, st);
     const step = missionView(p, m, st.step, m.steps.length, false);
     wireStep(step, m, p, () => {
       st.step++; me.data.stars++; queueSave();
       if (st.step >= m.steps.length) finishMission(p, m, st); else renderMission(pkey);
-    });
+    }, st);
+  }
+  // Story-Karte vor jedem Kapitel (roter Faden der Mission)
+  function renderStory(p, m, st) {
+    const step = m.steps[st.step];
+    view(`<div class="mhead" style="background:${p.color}"><button class="icon-btn" id="back">← Station</button><span>${esc(m.title)}</span>
+        <div class="bar"><i style="width:${Math.round(st.step / m.steps.length * 100)}%"></i></div><span>${st.step + 1}/${m.steps.length}</span><span id="saved" class="saved"></span></div>
+      <div class="screen story">
+        <div class="storybox">
+          ${m.visual ? rocketPanel(st.step, m.steps.length, false, m.visual) : ''}
+          <div class="storyr"><div class="chap">${esc(step.stage || '')}</div>${guide(p.guide, step.story, st.step > 0, 150)}
+          <button class="big small" id="go">Los geht's!</button></div>
+        </div>
+      </div>`);
+    document.getElementById('back').onclick = () => renderStation(false);
+    document.getElementById('go').onclick = () => { st.card = st.step; queueSave(); renderMission(p.key); };
   }
   function finishMission(p, m, st) {
     st.done = true;
@@ -532,6 +575,21 @@
     } else if (m.visual === 'tasche') {
       view(`<div class="screen" style="justify-content:center">${guide(p.guide, m.finale || 'Yippee! My schoolbag is full!', true, 120)}${rocketPanel(m.steps.length, m.steps.length, true, 'tasche')}</div>`);
       setTimeout(() => { confetti(); renderDone(p, m, false); }, 2400);
+    } else if (m.visual === 'planet') {   // Planet erwacht, das eigene Lied spielt
+      view(`<div class="screen finale-mu">${guide(p.guide, m.finale || 'Hörst du das?', true, 120)}
+        <div class="fin">${rocketPanel(m.steps.length, m.steps.length, true, 'planet')}<div id="songview"></div></div>
+        <button class="big small" id="weiter" style="visibility:hidden">Weiter</button></div>`);
+      const go = () => { confetti(); renderDone(p, m, false); };
+      document.getElementById('weiter').onclick = go;
+      const sv = document.getElementById('songview'), fig = document.querySelector('.guide .crewpic');
+      if (st.song && window.SC_MUSIC) {
+        window.SC_MUSIC.showSong(sv, st.song);
+        if (fig) fig.classList.add('dance');
+        setTimeout(() => window.SC_MUSIC.playSong(sv, st.song, () => {
+          if (fig) fig.classList.remove('dance');
+          const w = document.getElementById('weiter'); if (w) w.style.visibility = 'visible';
+        }), 900);
+      } else setTimeout(go, 2600);
     } else { confetti(); renderDone(p, m, false); }
   }
   function renderDone(p, m, already) {
@@ -546,17 +604,31 @@
         <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
           <button class="big small" id="back"><img class="st" src="img/symbol-rakete.png" alt=""> Zur Station</button>
           ${already ? '<button class="icon-btn dark" id="again">Nochmal üben (ohne Sterne)</button>' : ''}
+          ${m.studio ? '<button class="icon-btn dark" id="studio">Lied-Studio</button>' : ''}
         </div>
       </div></div>`);
     document.getElementById('home').onclick = logout;
     document.getElementById('back').onclick = () => renderStation(false);
     const ag = document.getElementById('again');
     if (ag) ag.onclick = () => practice(p, m, 0);
+    const sd = document.getElementById('studio');
+    if (sd) sd.onclick = () => renderStudio(p, m);
+  }
+  // Lied-Studio: eigenes Lied anhören, ändern, speichern (ohne Sterne)
+  function renderStudio(p, m) {
+    const st = missionState(m);
+    const step = { type: 'compose', studio: true, bars: 4, prompt: 'Dein Lied' };
+    view(`<div class="mhead" style="background:${p.color}"><button class="icon-btn" id="back">← Station</button><span>Lied-Studio</span><span class="grow"></span><span id="saved" class="saved"></span></div>
+      <div class="screen mission game"><div class="mwrap"><div class="mright">
+        ${guide(p.guide, st.song ? 'Das ist dein Lied! Tippe auf Anhören – oder ändere es und speichere neu.' : 'Komponiere ein Lied und speichere es!', false, 100)}
+        <div class="task">${taskHTML(step)}</div></div></div></div>`);
+    document.getElementById('back').onclick = () => renderStation(false);
+    wireStep(step, m, p, () => renderStation(false), st);
   }
   function practice(p, m, i) {
     if (i >= m.steps.length) return renderStation(false);
     const step = missionView(p, m, i, m.steps.length, true);
-    wireStep(step, m, p, () => practice(p, m, i + 1));
+    wireStep(step, m, p, () => practice(p, m, i + 1), missionState(m));
   }
 
   // ---------- Sternenhimmel (ruhig) ----------

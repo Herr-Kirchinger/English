@@ -11,10 +11,14 @@
      input   – prompt, task mit [] für jedes Eingabefeld, answers [Zahlen]   (Komma: 2,15 → 2.15)
      measure – mm (Länge des Bauteils), answers [cm, mm]
      order   – items, order (Indizes von kurz nach lang)
-   Englisch-Mission: visual 'tasche' (Schulranzen füllt sich) · Mathe: visual 'rakete'
-   stage/stageIntro: Beginn eines neuen Bauabschnitts · tip: Hilfe, wenn die Antwort falsch ist */
+   Spiel-Schritte (aus spiele.js): catch · build · memory · hear · fill · compose – Beschreibung steht dort.
+   Englisch-Mission: visual 'tasche' (Schulranzen füllt sich) · Mathe: visual 'rakete' · Musik: visual 'planet' (Melodia wird bunt)
+   stage/stageIntro: Beginn eines neuen Bauabschnitts · story: eigene Story-Karte vor dem Kapitel · tip: Hilfe, wenn die Antwort falsch ist
+   locked: true = Planet ist gesperrt (Mission bleibt gespeichert, kann später wieder freigeschaltet werden)
+   studio: true = nach der Mission gibt es das Lied-Studio (eigenes Lied anhören und ändern) */
 window.MISSIONS = {
   english: {
+   "locked": true,
    "id": "en-school-things-blip",
    "lang": "en",
    "title": "Blip's schoolbag",
@@ -639,6 +643,59 @@ window.MISSIONS = {
      "tip": "Listen again and look carefully."
     }
    ]
+  },
+  music: {
+    id: 'mu-notenwerte-melodia', lang: 'de', title: 'Okis stiller Planet', bonus: 10, visual: 'planet', studio: true,
+    finale: 'Hörst du das? Dein Lied klingt über ganz Melodia!',
+    outro: 'Danke, Crew-Mitglied! Melodia hat seine Musik zurück. Du bist jetzt ein echter Noten-Profi! Im Lied-Studio kannst du dein Lied jederzeit anhören.',
+    steps: [
+      // ---- Kapitel 1: Noten erkennen ----
+      { stage: 'Kapitel 1 · Der Noten-Schauer',
+        story: 'Hallo, ich bin Oki! Ein Kometen-Sturm ist über Planet Melodia gefegt und hat alle meine Noten weggeweht. Jetzt ist es hier ganz still … Hilfst du mir, die Musik zurückzuholen? Schau mal: Da oben fliegen die Noten durchs All!',
+        stageIntro: 'Tippe nur die ganzen Noten an – dann fange ich sie ein!',
+        type: 'catch', target: 'w', need: 5, prompt: 'Fang 5 ganze Noten!', hint: 'leerer Notenkopf, kein Hals' },
+      { type: 'catch', target: 'h', need: 5, prompt: 'Fang 5 halbe Noten!', hint: 'leerer Notenkopf mit Hals', say: 'Super! Jetzt kommen die halben Noten.' },
+      { type: 'catch', target: 'q', need: 5, prompt: 'Fang 5 Viertelnoten!', hint: 'ausgemalter Notenkopf mit Hals', say: 'Und jetzt die Viertelnoten!' },
+      // ---- Kapitel 2: Merkmale (Notenkopf, Hals) ----
+      { stage: 'Kapitel 2 · Die Noten-Werkstatt',
+        story: 'Oh nein! Beim Sturm sind viele Noten kaputtgegangen. In meiner Werkstatt bauen wir neue. Du stellst die Schalter ein: Ist der Notenkopf leer oder ausgemalt? Hat die Note einen Hals?',
+        stageIntro: 'Bau mir eine ganze Note!',
+        type: 'build', target: 'w', prompt: 'Bau eine ganze Note.' },
+      { type: 'build', target: 'q', prompt: 'Bau eine Viertelnote.', say: 'Jetzt brauche ich eine Viertelnote.' },
+      { type: 'build', target: 'h', prompt: 'Bau eine halbe Note.', say: 'Und eine halbe Note, bitte!' },
+      { type: 'build', target: 'q', riddle: true, prompt: 'Rätsel: Ich klinge nur 1 Schlag lang. Bau mich!', say: 'Jetzt wird es knifflig: ein Rätsel!' },
+      { type: 'build', target: 'w', riddle: true, prompt: 'Rätsel: Ich klinge 4 Schläge lang. Bau mich!', say: 'Noch ein Rätsel!' },
+      // ---- Kapitel 3: Name und Dauer zuordnen ----
+      { stage: 'Kapitel 3 · Das Noten-Memory',
+        story: 'Die neuen Noten müssen in die richtigen Kisten. Aber die Schilder sind durcheinandergeflogen! Spielen wir Memory: Finde immer zwei Karten, die zusammengehören.',
+        stageIntro: 'Finde immer eine Note und ihren Namen!',
+        type: 'memory', pairs: 'name', prompt: 'Finde Note und Name!' },
+      { type: 'memory', pairs: 'beats', prompt: 'Finde Note und Schläge!', say: 'Jetzt wird es kniffliger: Wie lange klingt jede Note?' },
+      // ---- Kapitel 4: Dauer hören ----
+      { stage: 'Kapitel 4 · Der Funkspruch',
+        story: 'Piep, piep! Mein Funkgerät empfängt Musik aus dem All. Meine Noten-Freunde senden mir Rhythmen! Hör genau hin: Wie viele Töne sind es – und wie lange klingt jeder?',
+        stageIntro: 'Hör genau hin: Welche Noten waren das?',
+        type: 'hear', rhythm: ['w'], options: [['w'], ['h', 'h'], ['q', 'q', 'q', 'q']] },
+      { type: 'hear', rhythm: ['h', 'h'], options: [['h', 'h'], ['w'], ['h', 'q', 'q']], say: 'Noch ein Funkspruch!' },
+      { type: 'hear', rhythm: ['q', 'q', 'q', 'q'], options: [['q', 'q', 'q', 'q'], ['h', 'h'], ['q', 'q', 'h']], say: 'Da kommt der nächste!' },
+      { type: 'hear', rhythm: ['h', 'q', 'q'], options: [['h', 'q', 'q'], ['q', 'q', 'h'], ['q', 'h', 'q']], say: 'Achtung, jetzt wird es schwerer!' },
+      { type: 'hear', rhythm: ['q', 'q', 'h'], options: [['q', 'q', 'h'], ['h', 'q', 'q'], ['h', 'h']], say: 'Der letzte Funkspruch!' },
+      // ---- Kapitel 5: Schläge zusammensetzen ----
+      { stage: 'Kapitel 5 · Energie für den Klangturm',
+        story: 'Alle Noten sind zurück! Jetzt braucht mein Klangturm Energie. Jeder Energie-Streifen hat 4 Schläge. Du musst ihn genau voll machen – nicht zu wenig und nicht zu viel!',
+        stageIntro: 'Tippe unten auf die Noten.',
+        type: 'fill', count: 2, prompt: 'Füll den Streifen mit genau 2 Noten.' },
+      { type: 'fill', count: 1, prompt: 'Füll den Streifen mit genau 1 Note.', say: 'Jetzt mit einer einzigen Note!' },
+      { type: 'fill', count: 4, prompt: 'Füll den Streifen mit genau 4 Noten.', say: 'Jetzt mit 4 Noten!' },
+      { type: 'fill', count: 3, prompt: 'Füll den Streifen mit genau 3 Noten.', say: 'Und jetzt mit 3 Noten. Probier aus!' },
+      { type: 'fill', count: 3, pre: ['q', 'q'], prompt: 'Welche EINE Note macht den Streifen voll?', say: 'Das letzte Energie-Rätsel!',
+        tip: 'Nur EINE Note dazu! 2 Schläge sind frei – welche Note klingt 2 Schläge lang?' },
+      // ---- Finale: eigenes Lied ----
+      { stage: 'Finale · Dein Lied für Melodia',
+        story: 'Der Klangturm hat wieder volle Energie! Jetzt fehlt nur noch das Wichtigste: ein Lied. Komponiere dein eigenes Lied aus 4 Streifen. Wähl einen Ton-Kristall und tippe auf die Noten. Dann schicken wir dein Lied über den ganzen Planeten!',
+        stageIntro: 'Wähl einen Ton-Kristall und tippe auf eine Note.',
+        type: 'compose', bars: 4, prompt: 'Dein Lied für Melodia' }
+    ]
   },
   maths: {
     id: 'ma-laengen-raketenwerft', lang: 'de', title: 'Bolts Raketenwerft', bonus: 10, visual: 'rakete',
