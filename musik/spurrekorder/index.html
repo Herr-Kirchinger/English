@@ -29,7 +29,13 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)
 <header><h1>Spurrekorder</h1><p>Stummer Taktgeber · 4 Spuren nacheinander einspielen · zusammen abspielen</p></header>
 
 <style>
-#metro{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 22px;margin-bottom:14px}
+#top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-bottom:14px}
+#textbox{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+#textbox .bar{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+#textbox .bar span{margin-right:auto;font-weight:800}
+#textbox .bar button{min-height:36px;padding:0 10px;font-size:14px}
+#txt{flex:1;min-height:170px;height:200px;resize:vertical;overflow-y:auto;background:#181b20;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:18px/1.5 Archivo,system-ui,sans-serif}
+#metro{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 22px}
 #hero{font-size:clamp(90px,22vw,150px);font-weight:800;line-height:.9;width:1.2em;text-align:center;font-variant-numeric:tabular-nums;color:var(--dim)}
 #metro.go #hero{color:var(--ink)}
 #metro.one #hero{color:var(--acc)}
@@ -43,10 +49,16 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)
 #lbl{font-size:18px;font-weight:600}
 #time{color:var(--dim);font-variant-numeric:tabular-nums}
 </style>
+<div id="top">
 <section id="metro" aria-live="off">
   <div id="hero">–</div>
   <div><div id="dots"></div><div id="lbl">Bereit</div><div id="time">0:00.0</div></div>
 </section>
+<section id="textbox">
+  <div class="bar"><span>Text</span><button id="fsm" aria-label="Schrift kleiner">A−</button><button id="fsp" aria-label="Schrift größer">A+</button></div>
+  <textarea id="txt" placeholder="Hier Liedtext, Akkorde oder Notizen einfügen – das Feld ist scrollbar und bleibt gespeichert."></textarea>
+</section>
+</div>
 
 <style>
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:14px}
@@ -70,6 +82,7 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)
   <button id="metroBtn">Nur Takt</button>
   <button id="home">Zum Anfang</button>
   <button id="undo" disabled>Rückgängig</button>
+  <button id="mp3" disabled>Als MP3 speichern</button>
 </section>
 
 <style>
@@ -226,25 +239,84 @@ async function rec(i){
   let from,tStart,winA,winB;
   if(punch){winA=S.sel.a;winB=S.sel.b;from=Math.max(0,winA-pre);tStart=now}
   else{winA=S.cursor;winB=Infinity;from=S.cursor;tStart=now+pre;T.len=Math.min(T.len,Math.round(winA*r));T.data.fill(0,T.len)}
-  startSources(from,tStart,i);
-  micSrc=ctx.createMediaStreamSource(stream);proc=ctx.createScriptProcessor(2048,1,1);
-  const sink=ctx.createGain();sink.gain.value=0;micSrc.connect(proc);proc.connect(sink);sink.connect(ctx.destination);
-  const a=Math.round(winA*r),b=winB===Infinity?Infinity:Math.round(winB*r);
-  proc.onaudioprocess=e=>{
+  const a=Math.round(winA*r),b=winB===Infinity?Infinity:Math.round(winB*r),F=Math.round(.012*r);
+  let base=null,cnt=0;
+  /* Samples werden lückenlos hintereinander geschrieben (nur der Startpunkt wird aus der Zeit berechnet) – sonst entstehen Knackser */
+  const onChunk=(t,d)=>{
     if(S.mode!=='rec')return;
-    const inp=e.inputBuffer.getChannelData(0),n=inp.length;
-    const cap=(e.playbackTime||ctx.currentTime)-n/r;
-    const i0=Math.round((run.from+(cap-run.tStart)-S.lat/1000)*r);
-    for(let k=0;k<n;k++){const idx=i0+k;if(idx<a||idx>=b)continue;ensureCap(T,idx+1);T.data[idx]=inp[k];if(idx+1>T.len)T.len=idx+1}
+    if(base===null)base=Math.round((run.from+(t-run.tStart)-S.lat/1000)*r);
+    const i0=base+cnt;cnt+=d.length;
+    for(let k=0;k<d.length;k++){
+      const idx=i0+k;if(idx<a||idx>=b)continue;
+      ensureCap(T,idx+1);
+      let g=a>0?Math.min(1,(idx-a)/F):1;if(punch)g=Math.min(g,(b-idx)/F);
+      const old=idx<T.len?T.data[idx]:0;
+      T.data[idx]=g>=1?d[k]:old*(1-g)+d[k]*g;
+      if(idx+1>T.len)T.len=idx+1;
+    }
     dirty=true;
   };
-  begin('rec',{from,tStart,until:punch?winB+.15:Infinity,rec:i,winA,winB});
+  try{await startCapture(onChunk)}catch(e){msg('Aufnahme konnte nicht starten: '+e.message);return}
+  tStart+=Math.max(0,ctx.currentTime+.1-now);
+  startSources(from,tStart,i);
+  begin('rec',{from,tStart,until:punch?winB+.15:Infinity,rec:i,winA,winB,punch});
+}
+
+let workletReady=false,cap=null;
+async function startCapture(onChunk){
+  micSrc=ctx.createMediaStreamSource(stream);
+  const sink=ctx.createGain();sink.gain.value=0;sink.connect(ctx.destination);
+  if(ctx.audioWorklet&&window.AudioWorkletNode){
+    if(!workletReady){
+      const code=`class R extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0;this.t=0}process(i){const c=i[0]&&i[0][0];if(c){if(this.n===0)this.t=currentTime;this.b.set(c,this.n);this.n+=c.length;if(this.n>=2048){this.port.postMessage({t:this.t,d:this.b.slice(0,this.n)});this.n=0}}return true}}registerProcessor('rec-tap',R)`;
+      await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'application/javascript'})));workletReady=true;
+    }
+    cap=new AudioWorkletNode(ctx,'rec-tap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
+    cap.port.onmessage=e=>onChunk(e.data.t,e.data.d);
+  }else{
+    cap=ctx.createScriptProcessor(4096,1,1);
+    cap.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);onChunk((e.playbackTime||ctx.currentTime)-d.length/ctx.sampleRate,new Float32Array(d))};
+  }
+  micSrc.connect(cap);cap.connect(sink);
+}
+
+/* MP3-Export: alle nicht stummen Spuren mischen */
+function loadLame(){
+  if(window.lamejs)return Promise.resolve();
+  const urls=['https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js','https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js'];
+  return urls.reduce((p,u)=>p.catch(()=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})),Promise.reject());
+}
+async function exportMp3(){
+  const btn=$('#mp3'),use=S.tracks.filter(t=>t.len&&!t.mute);
+  if(!use.length){msg('Keine hörbare Spur zum Speichern.');return}
+  btn.disabled=true;btn.textContent='Wird erstellt …';msg();
+  try{
+    await loadLame();
+    const r=rate(),len=Math.max(...use.map(t=>t.len)),mix=new Float32Array(len);
+    use.forEach(t=>{for(let k=0;k<t.len;k++)mix[k]+=t.data[k]});
+    let pk=0;for(let k=0;k<len;k++){const v=Math.abs(mix[k]);if(v>pk)pk=v}
+    const gain=pk>0?.9/pk:1;
+    const enc=new lamejs.Mp3Encoder(1,r,160),parts=[],B=1152,pcm=new Int16Array(B);
+    for(let s=0,n=0;s<len;s+=B,n++){
+      const m=Math.min(B,len-s);
+      for(let k=0;k<m;k++){const v=Math.max(-1,Math.min(1,mix[s+k]*gain));pcm[k]=v<0?v*32768:v*32767}
+      const o=enc.encodeBuffer(m===B?pcm:pcm.subarray(0,m));if(o.length)parts.push(new Uint8Array(o));
+      if(n%300===0){btn.textContent='Wird erstellt … '+Math.round(s/len*100)+' %';await new Promise(f=>setTimeout(f))}
+    }
+    const e=enc.flush();if(e.length)parts.push(new Uint8Array(e));
+    const d=new Date(),p=x=>String(x).padStart(2,'0');
+    const el=document.createElement('a');el.href=URL.createObjectURL(new Blob(parts,{type:'audio/mpeg'}));
+    el.download=`Spurrekorder ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}.mp3`;
+    document.body.appendChild(el);el.click();el.remove();
+  }catch(e){msg('MP3 konnte nicht erstellt werden (Internetverbindung nötig für den MP3-Baustein).')}
+  btn.textContent='Als MP3 speichern';ui();
 }
 
 function stopAll(){
   loopId++;
   srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];
-  if(proc){proc.onaudioprocess=null;try{micSrc.disconnect();proc.disconnect()}catch(e){}proc=null}
+  if(cap){if(cap.port)cap.port.onmessage=null;else cap.onaudioprocess=null;try{micSrc.disconnect();cap.disconnect()}catch(e){}cap=null}
+  if(S.mode==='rec'&&!run.punch){const T=S.tracks[run.rec],F=Math.min(T.len,Math.round(.008*rate()));for(let k=0;k<F;k++)T.data[T.len-1-k]*=k/F}
   S.mode='idle';run={};$('#ph').style.display='none';
   redraw();idleMetro();ui();
 }
@@ -256,7 +328,7 @@ function ui(){
   document.querySelectorAll('.rec').forEach(b=>{const on=S.mode==='rec'&&run.rec==+b.dataset.i;b.toggleAttribute('data-on',on);b.textContent=on?'Stopp':'Aufnahme';b.disabled=busy&&!on});
   document.querySelectorAll('.mute').forEach(b=>b.setAttribute('aria-pressed',S.tracks[+b.dataset.i].mute));
   document.querySelectorAll('.del').forEach(b=>b.disabled=busy||!S.tracks[+b.dataset.i].len);
-  $('#undo').disabled=busy||!S.undo;$('#home').disabled=busy;
+  $('#undo').disabled=busy||!S.undo;$('#mp3').disabled=busy||!S.tracks.some(t=>t.len&&!t.mute);$('#home').disabled=busy;
   document.querySelectorAll('#settings select,#settings input,#settings button').forEach(el=>el.disabled=busy&&el.id!=='lat');
   const hasSel=S.sel.t>=0&&S.sel.b>S.sel.a;$('#selbar').hidden=!hasSel;
   if(hasSel){$('#seltxt').textContent=`Spur ${S.sel.t+1}: ${bb(S.sel.a)} bis ${bb(S.sel.b)}`;['#selplay','#selclr','#selno'].forEach(s=>$(s).disabled=busy);$('#selrec').disabled=busy&&!(S.mode==='rec')}
@@ -281,7 +353,12 @@ document.querySelectorAll('.mute').forEach(b=>b.onclick=()=>{const T=S.tracks[+b
 document.querySelectorAll('.del').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;saveUndo(i);S.tracks[i].data=new Float32Array(0);S.tracks[i].len=0;if(S.sel.t===i)S.sel={t:-1,a:0,b:0};redraw();ui()});
 $('#selplay').onclick=()=>play(S.sel.a,S.sel.b);
 $('#selrec').onclick=()=>rec(S.sel.t);
-$('#selclr').onclick=()=>{const i=S.sel.t,T=S.tracks[i],r=rate();saveUndo(i);T.data.fill(0,Math.min(T.len,Math.round(S.sel.a*r)),Math.min(T.len,Math.round(S.sel.b*r)));redraw();ui()};
+$('#selclr').onclick=()=>{const i=S.sel.t,T=S.tracks[i],r=rate(),a=Math.round(S.sel.a*r),b=Math.round(S.sel.b*r),F=Math.round(.012*r);saveUndo(i);for(let k=a;k<Math.min(b,T.len);k++)T.data[k]*=1-Math.min(1,(k-a)/F,(b-k)/F);redraw();ui()};
+$('#mp3').onclick=exportMp3;
+{const t=$('#txt');let fs=18;try{t.value=localStorage.getItem('spurrekorder-text')||'';fs=+localStorage.getItem('spurrekorder-fs')||18}catch(e){}
+ const setFs=v=>{fs=Math.min(40,Math.max(12,v));t.style.fontSize=fs+'px';try{localStorage.setItem('spurrekorder-fs',fs)}catch(e){}};setFs(fs);
+ t.oninput=()=>{try{localStorage.setItem('spurrekorder-text',t.value)}catch(e){}};
+ $('#fsm').onclick=()=>setFs(fs-2);$('#fsp').onclick=()=>setFs(fs+2);}
 $('#selno').onclick=()=>{S.sel={t:-1,a:0,b:0};redraw();ui()};
 
 const xToT=(c,e)=>{const r=c.getBoundingClientRect();return Math.max(0,(e.clientX-r.left)/r.width*viewLen())};
