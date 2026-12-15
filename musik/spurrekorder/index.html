@@ -75,7 +75,7 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)
   <label>Taktart<select id="meter"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option></select></label>
   <label>Vorzähler<select id="ci"><option value="0">aus</option><option value="1" selected>1 Takt</option><option value="2">2 Takte</option></select></label>
   <label class="chk"><input type="checkbox" id="snap" checked>Auf Schläge einrasten</label>
-  <label>Versatz-Ausgleich <span id="latv"></span><input type="range" id="lat" min="0" max="400" step="5"></label>
+  <label>Versatz neue Aufnahmen <span id="latv"></span><input type="range" id="lat" min="0" max="400" step="5"></label>
 </section>
 <section class="row">
   <button id="play">Abspielen</button>
@@ -111,6 +111,11 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)
 .rec[data-on]{background:var(--rec);color:#fff;border-color:var(--rec)}
 canvas.wave{width:100%;height:84px;display:block;border-radius:10px;background:#1b1e24;border:1px solid var(--line);touch-action:pan-y;cursor:crosshair}
 #ph{position:absolute;top:0;bottom:0;width:2px;background:var(--acc);pointer-events:none;display:none;box-shadow:0 0 8px var(--acc)}
+.shift{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--dim)}
+@media(max-width:480px){.shift span{display:none}}
+.shift input{flex:1 1 80px;accent-color:var(--acc)}
+.shift button{min-height:36px;min-width:36px;padding:0 8px;font-size:15px}
+.shift output{width:62px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
 #help,#msg{font-size:14px;color:var(--dim);margin:14px 0 0}
 #msg{color:var(--rec);font-weight:600}
 </style>
@@ -120,7 +125,7 @@ canvas.wave{width:100%;height:84px;display:block;border-radius:10px;background:#
   <div id="ph"></div>
 </section>
 <p id="msg"></p>
-<p id="help">Tippen in eine Spur oder auf die Taktleiste setzt den Startpunkt. Ziehen markiert einen Bereich – den kannst du einzeln abspielen, leeren oder neu einspielen (die anderen Spuren laufen dabei mit). Leertaste = Abspielen/Stopp. Wenn deine Aufnahme hinter dem Takt herhinkt, den Versatz-Ausgleich erhöhen.</p>
+<p id="help">Tippen in eine Spur oder auf die Taktleiste setzt den Startpunkt. Ziehen markiert einen Bereich – den kannst du einzeln abspielen, leeren oder neu einspielen (die anderen Spuren laufen dabei mit). Leertaste = Abspielen/Stopp. Liegt eine Spur nicht genau im Takt, schiebst du sie mit „Verschieben“ früher (−) oder später (+) – am besten beim Abspielen anhören und nachjustieren. Der Regler „Versatz neue Aufnahmen“ wirkt nur auf künftige Aufnahmen.</p>
 </main>
 
 <script>
@@ -128,7 +133,7 @@ canvas.wave{width:100%;height:84px;display:block;border-radius:10px;background:#
 const $=s=>document.querySelector(s);
 const COLORS=['#e0563b','#2fb3a0','#f2c14e','#8a8ff0'];
 const S={bpm:90,beats:4,ci:1,snap:true,lat:60,latTouched:false,cursor:0,mode:'idle',sel:{t:-1,a:0,b:0},undo:null,
-  tracks:[0,1,2,3].map(()=>({data:new Float32Array(0),len:0,mute:false,gain:null}))};
+  tracks:[0,1,2,3].map(()=>({data:new Float32Array(0),len:0,mute:false,gain:null,off:0}))};
 let ctx=null,stream=null,proc=null,micSrc=null,srcs=[],run={},dirty=false,lastDraw=0,loopId=0,lastBeat=null;
 
 try{const p=JSON.parse(localStorage.getItem('spurrekorder')||'{}');for(const k of['bpm','beats','ci','snap','lat','latTouched'])if(k in p)S[k]=p[k]}catch(e){}
@@ -136,7 +141,8 @@ const save=()=>{try{localStorage.setItem('spurrekorder',JSON.stringify({bpm:S.bp
 
 const rate=()=>ctx?ctx.sampleRate:48000;
 const beatSec=()=>60/S.bpm, barSec=()=>beatSec()*S.beats;
-const dur=t=>t.len/rate();
+const outLat=()=>ctx?(ctx.outputLatency||0)+(ctx.baseLatency||0):0;
+const dur=t=>t.len/rate()+t.off;
 const maxLen=()=>Math.max(0,...S.tracks.map(dur));
 const viewLen=()=>{const b=barSec(),m=Math.max(maxLen(),S.cursor,S.sel.b,4*b);return (Math.ceil(m/b-1e-6)+1)*b};
 const snapT=t=>Math.max(0,S.snap?Math.round(t/beatSec())*beatSec():t);
@@ -145,7 +151,7 @@ const bb=t=>{const bar=Math.floor(t/barSec()+1e-6)+1,beat=Math.floor((t-(bar-1)*
 const msg=t=>{$('#msg').textContent=t||''};
 
 /* Spuren bauen */
-$('#tracks').innerHTML=S.tracks.map((t,i)=>`<div class="trk"><div class="head"><span class="nm"><b style="background:${COLORS[i]}"></b>Spur ${i+1}</span><button class="rec" data-i="${i}">Aufnahme</button><button class="mute" data-i="${i}" aria-pressed="false">Stumm</button><button class="del" data-i="${i}">Löschen</button></div><canvas class="wave" data-i="${i}"></canvas></div>`).join('');
+$('#tracks').innerHTML=S.tracks.map((t,i)=>`<div class="trk"><div class="head"><span class="nm"><b style="background:${COLORS[i]}"></b>Spur ${i+1}</span><button class="rec" data-i="${i}">Aufnahme</button><button class="mute" data-i="${i}" aria-pressed="false">Stumm</button><button class="del" data-i="${i}">Löschen</button></div><canvas class="wave" data-i="${i}"></canvas><div class="shift"><span>Verschieben</span><button class="sm" data-i="${i}" data-d="-5" aria-label="5 ms früher">−</button><input type="range" class="off" data-i="${i}" min="-500" max="500" step="5" value="0" aria-label="Spur ${i+1} verschieben"><button class="sm" data-i="${i}" data-d="5" aria-label="5 ms später">+</button><output class="offv" data-i="${i}">0 ms</output><button class="sm z" data-i="${i}" data-d="0">0</button></div></div>`).join('');
 const cvs=[...document.querySelectorAll('canvas.wave')];
 
 function ensureCtx(){
@@ -172,9 +178,9 @@ function drawTrack(i){
   for(let b=0;b*beatSec()<VL;b++){const x=Math.round(b*beatSec()/VL*w);g.fillStyle=b%S.beats===0?'#3a3f4a':'#262a31';g.fillRect(x,0,d,h)}
   if(S.sel.t===i&&S.sel.b>S.sel.a){g.fillStyle='rgba(242,193,78,.22)';const a=S.sel.a/VL*w,b=S.sel.b/VL*w;g.fillRect(a,0,b-a,h);g.fillStyle='#f2c14e';g.fillRect(a,0,d,h);g.fillRect(b-d,0,d,h)}
   if(T.len){
-    const spp=VL*r/w,step=Math.max(1,Math.floor(spp/48)),mid=h/2;
+    const spp=VL*r/w,step=Math.max(1,Math.floor(spp/48)),mid=h/2,oS=T.off*r;
     g.globalAlpha=T.mute?.28:1;g.fillStyle=COLORS[i];
-    for(let x=0;x<w;x++){const s0=Math.floor(x*spp);if(s0>=T.len)break;const s1=Math.min(T.len,Math.floor((x+1)*spp));let mx=0;for(let s=s0;s<s1;s+=step){const v=Math.abs(T.data[s]);if(v>mx)mx=v}const hh=Math.max(d*.5,Math.min(1,mx*1.6)*mid*.92);g.fillRect(x,mid-hh,1,hh*2)}
+    for(let x=0;x<w;x++){const s0=Math.max(0,Math.floor(x*spp-oS));if(s0>=T.len)break;const s1=Math.min(T.len,Math.floor((x+1)*spp-oS));if(s1<=0)continue;let mx=0;for(let s=s0;s<s1;s+=step){const v=Math.abs(T.data[s]);if(v>mx)mx=v}const hh=Math.max(d*.5,Math.min(1,mx*1.6)*mid*.92);g.fillRect(x,mid-hh,1,hh*2)}
     g.globalAlpha=1;
   }else{g.fillStyle='#5d626c';g.font=`${13*d}px Archivo,sans-serif`;g.textBaseline='middle';g.fillText('leer',10*d,h/2)}
   g.fillStyle='rgba(236,235,230,.55)';g.fillRect(Math.round(S.cursor/VL*w),0,d,h);
@@ -199,14 +205,15 @@ function startSources(from,when,excl){
   srcs=[];
   S.tracks.forEach((t,i)=>{
     if(i===excl||!t.len||from>=dur(t))return;
+    const lead=t.off-from;
     const b=ctx.createBuffer(1,t.len,ctx.sampleRate);b.copyToChannel(t.data.subarray(0,t.len),0);
-    const s=ctx.createBufferSource();s.buffer=b;s.connect(t.gain);s.start(when,Math.max(0,from));srcs.push(s);
+    const s=ctx.createBufferSource();s.buffer=b;s.connect(t.gain);lead>0?s.start(when+lead,0):s.start(when,-lead);srcs.push(s);
   });
 }
 function begin(mode,r){S.mode=mode;run=r;$('#metro').classList.add('go');ui();const id=++loopId;requestAnimationFrame(()=>loop(id))}
 function loop(id){
   if(id!==loopId||S.mode==='idle')return;
-  const p=run.from+(ctx.currentTime-run.tStart);
+  const p=run.from+(ctx.currentTime-outLat()-run.tStart);
   showMetro(p);
   const VL=viewLen(),ph=$('#ph');
   if(p>=0&&p<=VL){ph.style.display='block';ph.style.left=(p/VL*100)+'%'}else ph.style.display='none';
@@ -238,13 +245,13 @@ async function rec(i){
   const T=S.tracks[i],punch=S.sel.t===i&&S.sel.b>S.sel.a,pre=S.ci*barSec(),now=ctx.currentTime+.12,r=ctx.sampleRate;
   let from,tStart,winA,winB;
   if(punch){winA=S.sel.a;winB=S.sel.b;from=Math.max(0,winA-pre);tStart=now}
-  else{winA=S.cursor;winB=Infinity;from=S.cursor;tStart=now+pre;T.len=Math.min(T.len,Math.round(winA*r));T.data.fill(0,T.len)}
-  const a=Math.round(winA*r),b=winB===Infinity?Infinity:Math.round(winB*r),F=Math.round(.012*r);
+  else{winA=S.cursor;winB=Infinity;from=S.cursor;tStart=now+pre;T.len=Math.max(0,Math.min(T.len,Math.round((winA-T.off)*r)));T.data.fill(0,T.len)}
+  const oS=Math.round(T.off*r),a=Math.max(0,Math.round(winA*r)-oS),b=winB===Infinity?Infinity:Math.round(winB*r)-oS,F=Math.round(.012*r);
   let base=null,cnt=0;
   /* Samples werden lückenlos hintereinander geschrieben (nur der Startpunkt wird aus der Zeit berechnet) – sonst entstehen Knackser */
   const onChunk=(t,d)=>{
     if(S.mode!=='rec')return;
-    if(base===null)base=Math.round((run.from+(t-run.tStart)-S.lat/1000)*r);
+    if(base===null)base=Math.round((run.from+(t-run.tStart)-S.lat/1000)*r)-oS;
     const i0=base+cnt;cnt+=d.length;
     for(let k=0;k<d.length;k++){
       const idx=i0+k;if(idx<a||idx>=b)continue;
@@ -292,8 +299,8 @@ async function exportMp3(){
   btn.disabled=true;btn.textContent='Wird erstellt …';msg();
   try{
     await loadLame();
-    const r=rate(),len=Math.max(...use.map(t=>t.len)),mix=new Float32Array(len);
-    use.forEach(t=>{for(let k=0;k<t.len;k++)mix[k]+=t.data[k]});
+    const r=rate(),len=Math.max(...use.map(t=>Math.max(0,t.len+Math.round(t.off*r)))),mix=new Float32Array(len);
+    use.forEach(t=>{const o=Math.round(t.off*r);for(let k=Math.max(0,-o);k<t.len;k++)mix[k+o]+=t.data[k]});
     let pk=0;for(let k=0;k<len;k++){const v=Math.abs(mix[k]);if(v>pk)pk=v}
     const gain=pk>0?.9/pk:1;
     const enc=new lamejs.Mp3Encoder(1,r,160),parts=[],B=1152,pcm=new Int16Array(B);
@@ -350,11 +357,15 @@ $('#home').onclick=()=>{S.cursor=0;redraw();idleMetro()};
 $('#undo').onclick=()=>{const u=S.undo;if(!u)return;const T=S.tracks[u.i];T.data=u.data;T.len=u.len;S.undo=null;redraw();ui()};
 document.querySelectorAll('.rec').forEach(b=>b.onclick=()=>rec(+b.dataset.i));
 document.querySelectorAll('.mute').forEach(b=>b.onclick=()=>{const T=S.tracks[+b.dataset.i];T.mute=!T.mute;if(T.gain)T.gain.gain.value=T.mute?0:1;drawTrack(+b.dataset.i);ui()});
-document.querySelectorAll('.del').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;saveUndo(i);S.tracks[i].data=new Float32Array(0);S.tracks[i].len=0;if(S.sel.t===i)S.sel={t:-1,a:0,b:0};redraw();ui()});
+document.querySelectorAll('.del').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;saveUndo(i);S.tracks[i].data=new Float32Array(0);S.tracks[i].len=0;S.tracks[i].off=0;syncOff(i);if(S.sel.t===i)S.sel={t:-1,a:0,b:0};redraw();ui()});
 $('#selplay').onclick=()=>play(S.sel.a,S.sel.b);
 $('#selrec').onclick=()=>rec(S.sel.t);
-$('#selclr').onclick=()=>{const i=S.sel.t,T=S.tracks[i],r=rate(),a=Math.round(S.sel.a*r),b=Math.round(S.sel.b*r),F=Math.round(.012*r);saveUndo(i);for(let k=a;k<Math.min(b,T.len);k++)T.data[k]*=1-Math.min(1,(k-a)/F,(b-k)/F);redraw();ui()};
+$('#selclr').onclick=()=>{const i=S.sel.t,T=S.tracks[i],r=rate(),oS=Math.round(T.off*r),a=Math.round(S.sel.a*r)-oS,b=Math.round(S.sel.b*r)-oS,F=Math.round(.012*r);saveUndo(i);for(let k=Math.max(0,a);k<Math.min(b,T.len);k++)T.data[k]*=1-Math.min(1,(k-a)/F,(b-k)/F);redraw();ui()};
 $('#mp3').onclick=exportMp3;
+function syncOff(i){const v=Math.round(S.tracks[i].off*1000);document.querySelector(`.off[data-i="${i}"]`).value=v;document.querySelector(`.offv[data-i="${i}"]`).textContent=(v>0?'+':'')+v+' ms'}
+function setOff(i,ms){S.tracks[i].off=Math.max(-500,Math.min(500,ms))/1000;syncOff(i);drawTrack(i)}
+document.querySelectorAll('.off').forEach(el=>el.oninput=()=>setOff(+el.dataset.i,+el.value));
+document.querySelectorAll('.sm').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,d=+b.dataset.d;setOff(i,d?Math.round(S.tracks[i].off*1000)+d:0)});
 {const t=$('#txt');let fs=18;try{t.value=localStorage.getItem('spurrekorder-text')||'';fs=+localStorage.getItem('spurrekorder-fs')||18}catch(e){}
  const setFs=v=>{fs=Math.min(40,Math.max(12,v));t.style.fontSize=fs+'px';try{localStorage.setItem('spurrekorder-fs',fs)}catch(e){}};setFs(fs);
  t.oninput=()=>{try{localStorage.setItem('spurrekorder-text',t.value)}catch(e){}};
