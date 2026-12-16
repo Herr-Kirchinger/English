@@ -42,6 +42,13 @@ h2{color:#fff;margin:0;font-size:clamp(22px,3.4vw,36px);text-align:center}
 .bubble{position:relative;background:#fff;border-radius:22px;padding:10px 20px 14px;margin-bottom:22px;font-size:clamp(19px,2.5vw,27px);box-shadow:0 5px 0 #0003;flex:1}
 .bubble::before{content:"";position:absolute;left:-14px;bottom:18px;border:10px solid transparent;border-right:16px solid #fff;border-left:0}
 .bubble b{display:block;font-size:15px;color:#7b3fbf;margin-bottom:2px}
+.bubble .rep{position:absolute;right:10px;top:8px;width:34px;height:34px;border-radius:50%;border:none;background:#efe9fb;color:#7b3fbf;display:grid;place-items:center;cursor:pointer;padding:0}
+.bubble:has(.rep){padding-right:52px}
+.bubble.talking .rep{animation:talkp 1s ease-in-out infinite;background:#7b3fbf;color:#fff}
+@keyframes talkp{50%{transform:scale(1.15)}}
+.task.reading{pointer-events:none;opacity:.55;filter:saturate(.7);transition:opacity .25s}
+.task{transition:opacity .25s}
+#go:disabled{opacity:.45;filter:grayscale(.6);cursor:default}
 
 /* Avatar: Kreis unten (80 %), darüber Platz für Hüte; Hut-Position rechnet app.js aus avatar-masse.js */
 .ava{position:relative;flex-shrink:0}

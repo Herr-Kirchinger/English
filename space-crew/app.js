@@ -207,7 +207,8 @@
   // ---------- Helfer ----------
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  function view(html) { if (window.SC_CLEANUP_GAMES) window.SC_CLEANUP_GAMES(); $app.innerHTML = html; }
+  let screenId = 0;
+  function view(html) { screenId++; stopSpeech(); if (window.SC_CLEANUP_GAMES) window.SC_CLEANUP_GAMES(); $app.innerHTML = html; }
   function toast(t) {
     const el = document.createElement('div'); el.className = 'toast'; el.textContent = t;
     document.body.appendChild(el); setTimeout(() => el.remove(), 2200);
@@ -317,6 +318,7 @@
     document.getElementById('home').onclick = logout;
     document.getElementById('hangar').onclick = () => renderHangar('figur');
     document.querySelectorAll('.planet[data-p]').forEach(b => b.onclick = () => renderMission(b.dataset.p, true));
+    if (fresh) { curGuide = 'stella'; const sid = screenId; setTimeout(() => { if (sid === screenId) talk('stella', hello); }, 300); }
   }
 
   // ---------- 5) Hangar ----------
@@ -352,25 +354,73 @@
   // ---------- 6) Mission ----------
   // Schritt-Typen: choose (Antwort tippen) · compare (<, =, >) · input (Felder + Zahlenfeld) · measure (Lineal + Felder) · order (der Reihe nach tippen)
   // Optional: stage/stageIntro (neuer Bauabschnitt mit eigener Einleitung), tip (Hilfe bei Fehler), say (was die Figur sagt)
-  // Sprachausgabe (Gerätestimme, britisches Englisch bevorzugt) – für Englisch-Missionen
-  let VOICE = null, speechReady = false;
-  function pickVoice() {
-    if (!window.speechSynthesis) return;
-    const v = speechSynthesis.getVoices(); if (!v || !v.length) return;
-    const pref = ['Kate', 'Serena', 'Martha', 'Daniel', 'Arthur', 'Google UK English Female', 'Microsoft Libby', 'Microsoft Sonia', 'Microsoft Hazel'];
-    const gb = v.filter(x => /en[-_]GB/i.test(x.lang));
-    VOICE = pref.map(p => gb.find(x => x.name.includes(p))).find(Boolean) || gb[0] || v.find(x => /^en/i.test(x.lang)) || null;
+  // ---------- Stimmen: jede Figur spricht mit ihrer eigenen, festen Stimme ----------
+  // Gleiche Gerätestimme? Dann unterscheiden sich die Figuren über Tonhöhe und Tempo.
+  const VOICES = {
+    stella: { lang: 'de-DE', pitch: 1.1, rate: 1.0, pref: ['Anna', 'Petra', 'Helena', 'Marlene', 'Vicki', 'Katja', 'Hedda', 'Google Deutsch'] },
+    oki: { lang: 'de-DE', pitch: 1.5, rate: 0.95, pref: ['Helena', 'Petra', 'Marlene', 'Anna', 'Vicki', 'Katja', 'Hedda', 'Google Deutsch'] },
+    bolt: { lang: 'de-DE', pitch: 0.7, rate: 0.92, pref: ['Markus', 'Yannick', 'Martin', 'Viktor', 'Hans', 'Stefan', 'Conrad', 'Killian', 'Google Deutsch'] },
+    blip: { lang: 'en-GB', pitch: 1.3, rate: 0.85, pref: ['Kate', 'Serena', 'Martha', 'Stephanie', 'Daniel', 'Arthur', 'Google UK English Female', 'Libby', 'Sonia', 'Hazel', 'Google UK English Male'] }
+  };
+  const ODD = /Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Albert|Fred|Junior|Kathy|Ralph/i;
+  let speechGen = 0, speechReady = false, voiceMap = null, voiceWait = null, curGuide = 'stella';
+  function voicesLoaded() {
+    if (!window.speechSynthesis || speechSynthesis.getVoices().length) return Promise.resolve();
+    return voiceWait || (voiceWait = new Promise(res => {
+      const t = setTimeout(res, 1500);
+      speechSynthesis.addEventListener('voiceschanged', () => { clearTimeout(t); res(); }, { once: true });
+    }));
   }
-  if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function buildVoiceMap() {   // einmal festlegen → die Stimme einer Figur wechselt nie
+    const all = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+    if (!all.length) return null;
+    const map = {}, taken = new Set();
+    const byLang = l => all.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(l.slice(0, 2)) && !ODD.test(v.name))
+      .sort((a, b) => (b.lang.replace('_', '-') === l) - (a.lang.replace('_', '-') === l) || a.name.localeCompare(b.name));
+    ['bolt', 'stella', 'oki', 'blip'].forEach(k => {
+      const c = VOICES[k], list = byLang(c.lang);
+      const fromPref = c.pref.map(n => list.find(v => v.name.includes(n) && !taken.has(v.name))).find(Boolean);
+      const v = fromPref || list.find(v => !taken.has(v.name)) || list[0] || null;
+      if (v) taken.add(v.name); map[k] = v;
+    });
+    return map;
+  }
+  function voiceFor(k) { if (!voiceMap) voiceMap = buildVoiceMap(); return voiceMap ? voiceMap[k] : null; }
+  if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { if (!voiceMap) voiceMap = buildVoiceMap(); };
   document.addEventListener('pointerdown', () => {
     if (speechReady || !window.speechSynthesis) return; speechReady = true;
     try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
   }, { passive: true });
-  window.SC_SPEAK = w => speak(w);
-  function speak(w) {
-    if (!window.speechSynthesis || !w) return;
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(w); u.lang = 'en-GB'; if (VOICE) u.voice = VOICE; u.rate = .8; u.pitch = 1.05; speechSynthesis.speak(u); } catch (e) {}
+  function speechText(t, lang) {
+    t = String(t).replace(/<[^>]+>/g, ' ').replace(/[→·•✓]/g, ' ').replace(/…/g, '.').replace(/\s+/g, ' ').trim();
+    if (lang.startsWith('de')) t = t.replace(/(\d)\s?km\b/g, '$1 Kilometer').replace(/(\d)\s?mm\b/g, '$1 Millimeter').replace(/(\d)\s?cm\b/g, '$1 Zentimeter').replace(/(\d)\s?m\b/g, '$1 Meter')
+      .replace(/\bmm\b/g, 'Millimeter').replace(/\bcm\b/g, 'Zentimeter').replace(/\bEINE\b/g, 'eine').replace(/–/g, ',');
+    return t;
   }
+  function stopSpeech() { speechGen++; try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
+  // talk(Figur, Text) → Promise, die nach dem Vorlesen (oder beim Abbrechen) erfüllt wird
+  function talk(who, text) {
+    const g = ++speechGen;
+    if (!window.speechSynthesis || !text) return Promise.resolve();
+    return voicesLoaded().then(() => new Promise(res => {
+      if (g !== speechGen) return res();
+      const c = VOICES[who] || VOICES.stella, txt = speechText(text, c.lang);
+      let fin = false, chk = null, to = null;
+      const done = () => { if (fin) return; fin = true; clearInterval(chk); clearTimeout(to); res(); };
+      try {
+        const busy = speechSynthesis.speaking || speechSynthesis.pending;
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(txt); window.__scUtter = u;   // Referenz halten (iPad meldet sonst kein Ende)
+        u.lang = c.lang; const v = voiceFor(who); if (v) u.voice = v;
+        u.pitch = c.pitch; u.rate = c.rate; u.onend = done; u.onerror = done;
+        to = setTimeout(done, 1500 + txt.length * 90 / c.rate);   // falls das Gerät kein „Ende“ meldet
+        chk = setInterval(() => { if (g !== speechGen) done(); }, 150);
+        setTimeout(() => { if (g === speechGen) speechSynthesis.speak(u); else done(); }, busy ? 80 : 0);   // iPad: nach cancel kurz warten
+      } catch (e) { done(); }
+    }));
+  }
+  const speak = w => talk(curGuide, w);
+  window.SC_SPEAK = w => speak(w);
   const SPEAKER = '<svg viewBox="0 0 24 24" width="56%" height="56%"><path fill="currentColor" d="M3 9.5v5c0 .6.4 1 1 1h3.2l4.1 3.6c.6.5 1.7.1 1.7-.8V5.7c0-.9-1.1-1.3-1.7-.8L7.2 8.5H4c-.6 0-1 .4-1 1z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 8.5c1 .9 1.6 2.1 1.6 3.5s-.6 2.6-1.6 3.5M18.6 5.8c1.7 1.6 2.7 3.8 2.7 6.2s-1 4.6-2.7 6.2"/></svg>';
 
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -440,7 +490,7 @@
   }
 
   function missionView(p, m, i, total, practice) {
-    const step = m.steps[i];
+    const step = m.steps[i]; curGuide = p.guide;
     const say = practice ? (step.say || step.stageIntro || 'Üben!') : (i === 0 && m.intro ? m.intro + (step.stageIntro ? ' ' + step.stageIntro : '') : (step.stageIntro || step.say || (m.lang === 'en' ? 'Let’s go!' : 'Los geht’s!')));
     const stage = stageOf(m, i);
     view(`<div class="mhead" style="background:${p.color}">
@@ -460,8 +510,31 @@
     return step;
   }
 
+  // Arbeitsauftrag vorlesen (Sprechblase + Aufgabe); erst danach ist die Aufgabe bedienbar
+  function instructionText() {
+    const b = document.querySelector('.bubble .say'), pr = document.querySelector('.task .prompt');
+    const a = b ? b.textContent.trim() : '', c = pr ? pr.textContent.trim() : '';
+    return c && !a.includes(c) ? `${a} ${c}` : a;
+  }
+  function addRepeat(who, text) {
+    const bub = document.querySelector('.bubble'); if (!bub || !text) return;
+    bub.insertAdjacentHTML('beforeend', `<button class="rep" aria-label="Nochmal hören">${SPEAKER}</button>`);
+    bub.querySelector('.rep').onclick = e => { e.stopPropagation(); if (!bub.classList.contains('talking')) talk(who, text); };
+  }
   function wireStep(step, m, p, onRight, state) {
-    const t = step.type || 'choose', L = m.lang === 'en' ? 'en' : 'de';
+    const text = instructionText(), sid = screenId, task = document.querySelector('.task'), bub = document.querySelector('.bubble');
+    addRepeat(p.guide, text);
+    if (!text || !window.speechSynthesis) return wireStepNow(step, m, p, onRight, state);
+    if (task) task.classList.add('reading'); if (bub) bub.classList.add('talking');
+    talk(p.guide, text).then(() => {
+      if (sid !== screenId) return;   // Bildschirm schon verlassen
+      if (task) task.classList.remove('reading'); if (bub) bub.classList.remove('talking');
+      wireStepNow(step, m, p, onRight, state);
+    });
+  }
+  function wireStepNow(step, m, p, onRight, state) {
+    const t = step.type || 'choose', L = m.lang === 'en' ? 'en' : 'de', sid = screenId;
+    const later = (fn, ms) => setTimeout(() => { if (sid === screenId) fn(); }, ms);
     const sayEl = document.querySelector('.say');
     const right = () => { sayEl.textContent = pick(PRAISE[L]); setTimeout(onRight, 800); };
     const wrong = () => { stepWrong++; sayEl.textContent = step.tip || RETRY[L]; };
@@ -493,11 +566,11 @@
     if (t === 'listen') {
       const spk = document.getElementById('spk');
       spk.onclick = () => speak(step.word);
-      setTimeout(() => speak(step.word), 350);
+      later(() => speak(step.word), 350);
       document.querySelectorAll('.opt').forEach(b => b.onclick = () => {
         if (locked) return;
         if (+b.dataset.i === step.answer) { locked = true; b.classList.add('right'); right(); }
-        else { b.classList.add('wrong'); wrong(); setTimeout(() => { b.classList.remove('wrong'); speak(step.word); }, 600); }
+        else { b.classList.add('wrong'); wrong(); later(() => { b.classList.remove('wrong'); speak(step.word); }, 600); }
       });
     } else if (t === 'spell') {
       const letters = step.word.replace(/ /g, '').split(''), slots = [...document.querySelectorAll('.slot:not(.gap)')];
@@ -581,14 +654,17 @@
         <div class="storybox">
           ${m.visual ? rocketPanel(st.step, m.steps.length, false, m.visual) : ''}
           <div class="storyr"><div class="chap">${esc(step.stage || '')}</div>${guide(p.guide, step.story, st.step > 0, 150)}
-          <div class="storybtns">${m.lang === 'en' ? `<button class="icon-btn dark" id="slisten">${SPEAKER.replace('56%', '22').replace('56%', '22')} Listen</button>` : ''}
-          <button class="big small" id="go">${m.lang === 'en' ? "Let's go!" : "Los geht's!"}</button></div></div>
+          <div class="storybtns"><button class="icon-btn dark" id="slisten">${SPEAKER.replace('56%', '22').replace('56%', '22')} ${m.lang === 'en' ? 'Listen again' : 'Nochmal hören'}</button>
+          <button class="big small" id="go" disabled>${m.lang === 'en' ? "Let's go!" : "Los geht's!"}</button></div></div>
         </div>
       </div>`);
     document.getElementById('back').onclick = () => renderStation(false);
-    document.getElementById('go').onclick = () => { st.card = st.step; queueSave(); renderMission(p.key); };
-    const sl = document.getElementById('slisten');
-    if (sl) { sl.onclick = () => speak(step.story); setTimeout(() => speak(step.story), 400); }
+    curGuide = p.guide;
+    const go = document.getElementById('go'), sl = document.getElementById('slisten'), sid = screenId, bub = document.querySelector('.bubble');
+    go.onclick = () => { if (go.disabled) return; st.card = st.step; queueSave(); renderMission(p.key); };
+    const read = () => { if (bub) bub.classList.add('talking'); return talk(p.guide, step.story).then(() => { if (sid !== screenId) return; if (bub) bub.classList.remove('talking'); go.disabled = false; }); };
+    sl.onclick = () => { if (!bub || !bub.classList.contains('talking')) read(); };
+    if (window.speechSynthesis) setTimeout(() => { if (sid === screenId) read(); }, 300); else go.disabled = false;
   }
   function finishMission(p, m, st) {
     st.done = true; st.t1 = today();
@@ -633,6 +709,7 @@
           ${m.studio ? '<button class="icon-btn dark" id="studio">Lied-Studio</button>' : ''}
         </div>
       </div></div>`);
+    { curGuide = p.guide; const sid = screenId; setTimeout(() => { if (sid === screenId) talk(p.guide, text); }, 300); }
     document.getElementById('home').onclick = logout;
     document.getElementById('back').onclick = () => renderStation(false);
     const ag = document.getElementById('again');
