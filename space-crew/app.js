@@ -123,7 +123,6 @@
       if (d && empty(d)) { try { const loc = (JSON.parse(localStorage.getItem('spacecrew_local_v2')) || {})[name]; if (!empty(loc)) return loc; } catch (e) { } }
       return d;
     },
-    overview(code) { return this.rpc('crew_overview', { p_code: code }); },
     save(name, code, data) { return this.rpc('crew_save', { p_name: name, p_code: code, p_data: data }); }
   } : {
     KEY: 'spacecrew_local_v2',
@@ -151,6 +150,18 @@
   let saveTimer = null, saving = false, dirty = false;
 
   function blankData() { return { avatar: Object.assign({}, DEFAULT_AVATAR), stars: 0, missions: {}, badges: { english: 0, music: 0, maths: 0 } }; }
+
+  // ---------- Statistik für die Lehrer-Übersicht (nur Crew-Namen, keine echten Namen) ----------
+  // days[Datum] = [aktive Sekunden, gelöste Aufgaben, Logins] · mission.log[Schritt] = [Fehlversuche, Sekunden]
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  function dayRec() { const D = me.data.days = me.data.days || {}, k = today(); return (D[k] = D[k] || [0, 0, 0]); }
+  let stepT0 = Date.now(), stepWrong = 0;
+  function stepStart() { stepT0 = Date.now(); stepWrong = 0; }
+  function stepDone(st, i) {
+    const secs = Math.min(600, Math.round((Date.now() - stepT0) / 1000));
+    if (st) { st.log = st.log || []; st.log[i] = [stepWrong, secs]; }
+    const r = dayRec(); r[0] += Math.min(secs, 240); r[1]++;
+  }
 
   function queueSave() {
     if (!me) return;
@@ -268,6 +279,7 @@
           me = { name: crew.name, code: c, data: Object.assign(blankData(), data) };
           me.data.avatar = Object.assign({}, DEFAULT_AVATAR, me.data.avatar);
           me.data.badges = Object.assign({ english: 0, music: 0, maths: 0 }, me.data.badges);
+          dayRec()[2]++; queueSave();
           resetIdle(); renderStation(true);
         } else {
           slots.classList.remove('shake'); void slots.offsetWidth; slots.classList.add('shake');
@@ -452,15 +464,16 @@
     const t = step.type || 'choose', L = m.lang === 'en' ? 'en' : 'de';
     const sayEl = document.querySelector('.say');
     const right = () => { sayEl.textContent = pick(PRAISE[L]); setTimeout(onRight, 800); };
-    const wrong = () => { sayEl.textContent = step.tip || RETRY[L]; };
+    const wrong = () => { stepWrong++; sayEl.textContent = step.tip || RETRY[L]; };
     let locked = false;
+    stepStart();
     if (GAMES[t]) {
       const fig = document.querySelector('.guide .crewpic');
       let moodT = null;
       const ctx = {
         state, lang: L, save: queueSave,
         say: txt => { sayEl.textContent = txt; },
-        wrong: tip => { sayEl.textContent = tip || step.tip || RETRY[L]; },
+        wrong: tip => { stepWrong++; sayEl.textContent = tip || step.tip || RETRY[L]; },
         right: (txt, ms) => {
           if (locked) return; locked = true;
           sayEl.textContent = txt || pick(PRAISE[L]);
@@ -551,8 +564,10 @@
     if (st.done) return renderDone(p, m, true);
     if (st.step >= m.steps.length) return finishMission(p, m, st);
     if (m.steps[st.step].story && st.card !== st.step) return renderStory(p, m, st);
+    if (!st.t0) st.t0 = today();
     const step = missionView(p, m, st.step, m.steps.length, false);
     wireStep(step, m, p, () => {
+      stepDone(st, st.step);
       st.step++; me.data.stars++; queueSave();
       if (st.step >= m.steps.length) finishMission(p, m, st); else renderMission(pkey);
     }, st);
@@ -576,7 +591,7 @@
     if (sl) { sl.onclick = () => speak(step.story); setTimeout(() => speak(step.story), 400); }
   }
   function finishMission(p, m, st) {
-    st.done = true;
+    st.done = true; st.t1 = today();
     me.data.stars += (m.bonus || 5);
     me.data.badges[p.key] = (me.data.badges[p.key] || 0) + 1;
     queueSave();
@@ -639,7 +654,7 @@
   function practice(p, m, i) {
     if (i >= m.steps.length) return renderStation(false);
     const step = missionView(p, m, i, m.steps.length, true);
-    wireStep(step, m, p, () => practice(p, m, i + 1), missionState(m));
+    wireStep(step, m, p, () => { stepDone(null); me.data.practice = (me.data.practice || 0) + 1; queueSave(); practice(p, m, i + 1); }, missionState(m));
   }
 
   // ---------- Sternenhimmel (ruhig) ----------

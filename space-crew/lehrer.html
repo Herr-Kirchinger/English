@@ -3,93 +3,347 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Space Crew – Lehrer-Übersicht</title>
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Space Crew – Lehrer-Cockpit</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f2fb;color:#241c3d}
-header{background:#2b2160;color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
-header h1{font-size:20px;margin:0}header .sp{flex:1}
-main{max-width:980px;margin:0 auto;padding:16px}
-.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px #0001}
-.code{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
-.sym{width:62px;height:62px;border-radius:14px;border:2px solid #ddd6f3;background:#fff;display:grid;place-items:center;cursor:pointer}
-.sym img{width:46px;height:46px}
-.picked{display:flex;gap:8px;min-height:62px;align-items:center}
-.picked img{width:44px;height:44px}
-button.b{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 18px;background:#f5b400;cursor:pointer}
-button.g{background:#eee}
-.msg{margin-top:8px;color:#b3261e;font-weight:600}
-.sum{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
-.sum div{background:#fff;border-radius:14px;padding:10px 16px;box-shadow:0 2px 8px #0001}.sum b{font-size:24px;display:block}
-table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px #0001}
-th,td{padding:9px 10px;text-align:left;border-bottom:1px solid #eee;font-size:15px;vertical-align:top}
-th{background:#ece8fa;font-size:13px}
-td.n{font-weight:700}.dim{color:#999}
-.m{display:inline-block;border-radius:8px;padding:1px 7px;margin:1px 3px 1px 0;font-size:12.5px;font-weight:600;background:#eee}
-.m.done{background:#d7f5df;color:#14612f}.m.run{background:#fff1c2;color:#7a5a00}
-.note{font-size:13px;color:#666;margin-top:12px}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f3f1f8;color:#221a38;font-size:15px}
+header{position:sticky;top:0;z-index:5;background:#241a4f;color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px}
+header img{width:34px;height:34px}
+header h1{font-size:18px;margin:0;line-height:1.1}header small{opacity:.75;font-size:12px}
+header .sp{flex:1}
+.live{display:flex;align-items:center;gap:6px;font-size:13px;opacity:.9;cursor:pointer}
+button{font:inherit;cursor:pointer}
+.btn{border:0;border-radius:10px;padding:8px 14px;font-weight:700;background:#f5b400;color:#221a38}
+.btn.g{background:#ffffff22;color:#fff}
+main{max-width:1180px;margin:0 auto;padding:16px}
+h2{font-size:15px;margin:22px 0 10px;text-transform:uppercase;letter-spacing:.06em;color:#5d5478}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 4px #0000000f}
+.kpi b{display:block;font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:#6b6385}.kpi i{font-style:normal;font-size:16px;color:#6b6385;font-weight:600}
+.mcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.mcard{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 4px #0000000f;cursor:pointer;border:2px solid transparent;text-align:left;width:100%;display:flex;flex-direction:column;justify-content:flex-start;font:inherit;color:inherit}
+.mcard:hover{border-color:#d7cdf3}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#4a4163}
+.chip:before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.mcard h3{margin:4px 0 10px;font-size:17px}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#eeeaf6;gap:2px}
+.stack i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:#4a4163;margin-top:7px}
+.leg span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}
+.hard{margin-top:12px;font-size:13px}
+.hard div{display:flex;gap:8px;padding:5px 0;border-top:1px solid #f0edf6}
+.hard em{font-style:normal;font-weight:700;white-space:nowrap;color:#8a3d00}
+.muted{color:#8b84a3}
+.chart{background:#fff;border-radius:14px;padding:14px 14px 8px;box-shadow:0 1px 4px #0000000f}
+.bars{display:flex;align-items:flex-end;gap:4px;height:130px;border-bottom:1px solid #cfc8e2;padding-top:18px}
+.bars .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.bars .c i{display:block;width:100%;max-width:36px;background:#6a4fc4;border-radius:4px 4px 0 0;min-height:0}
+.bars .c b{font-size:11px;color:#4a4163;font-weight:600;margin-bottom:2px}
+.xl{display:flex;gap:4px;margin-top:4px}.xl span{flex:1;text-align:center;font-size:10.5px;color:#7a7392}
+.xl span.we{color:#b9b3cc}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px #0000000f}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #f0edf6;white-space:nowrap}
+th{background:#ece8f7;font-size:12.5px;color:#4a4163;cursor:pointer;user-select:none}
+th.s:after{content:" ▾"}th.s.up:after{content:" ▴"}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.row{cursor:pointer}tr.row:hover td{background:#faf8ff}
+td.n b{font-size:15px}td.n small{display:block;color:#7a7392;font-size:12px}
+.pb{display:flex;align-items:center;gap:6px;min-width:110px}
+.pb .t{flex:1;height:8px;border-radius:4px;background:#eeeaf6;overflow:hidden}.pb .t i{display:block;height:100%;background:#6a4fc4}
+.pb span{font-size:12px;color:#4a4163;font-variant-numeric:tabular-nums;min-width:36px}
+.ok{color:#1f7a3a;font-weight:700}
+.wrap{overflow-x:auto;border-radius:14px}
+.today{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1f9d4c;margin-right:6px;vertical-align:middle}
+.ov{position:fixed;inset:0;background:#1a123acc;z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
+.ovbox{background:#f7f5fc;border-radius:18px;max-width:1100px;width:100%;padding:20px;position:relative}
+.ovbox h2{margin-top:6px}
+.x{position:absolute;right:14px;top:12px;border:0;background:#e6e0f5;border-radius:50%;width:36px;height:36px;font-size:18px}
+.ovh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.ovh h3{font-size:24px;margin:0}
+.kname{display:flex;align-items:center;gap:8px;font-size:13px;color:#6b6385;margin:6px 0 4px}
+.kname input{font:inherit;padding:6px 9px;border:1.5px solid #d7cdf3;border-radius:8px;width:200px}
+.mblock{background:#fff;border-radius:14px;padding:12px 14px;margin-top:10px;box-shadow:0 1px 4px #0000000f}
+.mblock h4{margin:0 0 8px;font-size:15px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.strip{display:flex;flex-wrap:wrap;gap:3px}
+.cell{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#5a2a00;border:1.5px solid transparent}
+.cell.open{background:#fff;border:1.5px dashed #c9c2dc;color:#b9b3cc;font-weight:500}
+.cell.chap{margin-left:8px}
+.e0{background:#fde9cf}.e1{background:#f8c27c}.e2{background:#ec8a2c;color:#fff}.e3{background:#b4500e;color:#fff}
+.hm{border-collapse:separate;border-spacing:3px;box-shadow:none;background:none}
+.hm td,.hm th{border:0;padding:0;background:none}
+.hm th{font-size:11px;color:#6b6385;text-align:center;cursor:default;padding:0 0 2px}
+.hm td.rl{padding-right:8px;font-weight:700;font-size:13px;white-space:nowrap}.hm td.rl small{font-weight:400;color:#7a7392}
+.hm .cell{width:28px;height:26px}
+.hm tr.avg td.rl{color:#6b6385;font-weight:600}
+.hm .avgc{font-size:11px;font-weight:700;color:#4a4163;text-align:center}
+.chapters{font-size:12.5px;color:#4a4163;margin:10px 0 0;line-height:1.7}
+.chapters b{display:inline-block;min-width:24px}
+.daytab td,.daytab th{font-size:13px;padding:6px 10px}
+.tip{position:fixed;z-index:40;pointer-events:none;background:#221a38;color:#fff;font-size:12.5px;line-height:1.35;padding:7px 10px;border-radius:8px;max-width:300px;box-shadow:0 4px 14px #0004}
+.msgbox{background:#fff;border-radius:14px;padding:22px;margin-top:30px;box-shadow:0 1px 4px #0000000f;font-size:16px;line-height:1.5}
+.note{font-size:12.5px;color:#7a7392;margin-top:14px;line-height:1.5}
+@media(max-width:640px){header{flex-wrap:wrap}.kpi b{font-size:23px}}
 </style>
 </head>
 <body>
-<header><h1>Space Crew – Lehrer-Übersicht</h1><span class="sp"></span><button class="b g" id="reload" hidden>Aktualisieren</button></header>
-<main>
-  <div class="card" id="login">
-    <b>Code der Crew „Komet“ eingeben</b>
-    <div class="code" id="syms"></div>
-    <div class="picked" id="picked"></div>
-    <div style="display:flex;gap:10px;margin-top:10px"><button class="b" id="go">Anzeigen</button><button class="b g" id="clr">Löschen</button></div>
-    <div class="msg" id="msg"></div>
-  </div>
-  <div id="out" hidden></div>
-</main>
+<header>
+  <img src="img/symbol-rakete.png" alt="">
+  <div><h1>Space Crew · Lehrer-Cockpit</h1><small id="stamp">lädt …</small></div>
+  <span class="sp"></span>
+  <label class="live"><input type="checkbox" id="live" checked> Live</label>
+  <button class="btn g" id="reload">Aktualisieren</button>
+</header>
+<main id="main"></main>
+<div id="ov" class="ov" hidden><div class="ovbox"><button class="x" id="ovx" aria-label="Schließen">✕</button><div id="ovc"></div></div></div>
+<div id="tip" class="tip" hidden></div>
 <script src="config.js"></script>
 <script src="missions.js"></script>
 <script>
 (function () {
+  'use strict';
   const CFG = window.SPACE_CONFIG || {};
-  const SYM = { rocket: 'symbol-rakete', star: 'symbol-stern', moon: 'symbol-mond', planet: 'symbol-planet', comet: 'symbol-komet', alien: 'symbol-alien', ufo: 'symbol-ufo', earth: 'symbol-erde', sun: 'symbol-sonne' };
-  const NAMES = {}; const PL = { english: 'Englisch', music: 'Musik', maths: 'Mathe' };
-  NAMES['en-school-things-blip'] = { t: "Blip's schoolbag (alt)", n: 33, p: 'Englisch' }; NAMES['ma-laengen-raketenwerft'] = { t: 'Bolts Raketenwerft (alt)', n: 40, p: 'Mathe' };
-  Object.entries(window.MISSIONS || {}).forEach(([k, m]) => { if (m && m.id) NAMES[m.id] = { t: m.title, n: (m.steps || []).length, p: PL[k] || k }; });
-  let code = [];
   const $ = id => document.getElementById(id);
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  $('syms').innerHTML = Object.entries(SYM).map(([k, f]) => `<button class="sym" data-k="${k}"><img src="img/${f}.png" alt="${k}"></button>`).join('');
-  const draw = () => { $('picked').innerHTML = code.map(k => `<img src="img/${SYM[k]}.png" alt="">`).join(''); };
-  document.querySelectorAll('.sym').forEach(b => b.onclick = () => { if (code.length < 3) { code.push(b.dataset.k); draw(); } });
-  $('clr').onclick = () => { code = []; draw(); $('msg').textContent = ''; };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const PL = [{ k: 'music', n: 'Musik', c: '#e8a800' }, { k: 'maths', n: 'Mathe', c: '#2f7de1' }, { k: 'english', n: 'Englisch', c: '#7b3fbf' }];
+  const PLN = Object.fromEntries(PL.map(p => [p.k, p]));
+  const TYPE = { catchword: 'Wörter fangen', missing: 'Was fehlt?', spell: 'Buchstabieren', paint: 'Ausmalen', sentence: 'Satz bauen', hearpick: 'Hören und finden', showtell: 'Show and tell',
+    catch: 'Noten fangen', build: 'Note bauen', memory: 'Memory', hear: 'Rhythmus hören', fill: 'Takt füllen', compose: 'Lied komponieren',
+    catchx: 'Längen fangen', gauge: 'Messen', bins: 'Sortieren', pairs: 'Paare finden', detective: 'Fehler finden', assemble: 'Stange bauen', route: 'Kürzester Weg',
+    input: 'Rechnen', choose: 'Auswählen', compare: 'Vergleichen', measure: 'Messen', order: 'Ordnen', listen: 'Hören' };
+
+  // Missionen: aktuelle aus missions.js + frühere
+  const MIS = {};
+  Object.entries(window.MISSIONS || {}).forEach(([k, m]) => { if (m && m.id) MIS[m.id] = { id: m.id, k, title: m.title, steps: m.steps || [], n: (m.steps || []).length, cur: !m.locked }; });
+  const OLD = { 'en-school-things-blip': { k: 'english', title: "Blip's schoolbag", n: 33 }, 'ma-laengen-raketenwerft': { k: 'maths', title: 'Bolts Raketenwerft', n: 40 } };
+  const mInfo = id => MIS[id] || OLD[id] || { k: '', title: id, n: 0 };
+  const CUR = PL.map(p => Object.values(MIS).find(m => m.k === p.k && m.cur)).filter(Boolean);
+
+  function stepText(m, i) {
+    const s = m.steps[i] || {};
+    return s.prompt || s.q || s.question || (s.say && s.say.length < 90 ? s.say : '') || TYPE[s.type] || s.type || '';
+  }
+  function chapterOf(m, i) { for (let j = i; j >= 0; j--) if (m.steps[j] && m.steps[j].stage) return m.steps[j].stage; return ''; }
+
+  // Schlüssel aus dem Lehrer-Link (#…) – bleibt im Link und auf diesem Gerät gespeichert
+  let key = decodeURIComponent(location.hash.replace(/^#(k=)?/, ''));
+  try { if (key) localStorage.setItem('sc_admin_key', key); else key = localStorage.getItem('sc_admin_key') || ''; } catch (e) { }
+  let kids = {};
+  try { kids = JSON.parse(localStorage.getItem('sc_kids') || '{}'); } catch (e) { }
+  const saveKids = () => { try { localStorage.setItem('sc_kids', JSON.stringify(kids)); } catch (e) { } };
+
+  // ---------- Daten ----------
+  const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const fmtMin = s => { const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+  const fmtDay = k => { const [y, mo, d] = k.split('-'); return `${+d}.${+mo}.`; };
+  const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  function fmtWhen(iso) {
+    if (!iso) return '';
+    const d = new Date(iso), now = new Date();
+    const hm = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    if (d.toDateString() === now.toDateString()) return `heute ${hm}`;
+    const y = new Date(now); y.setDate(now.getDate() - 1);
+    if (d.toDateString() === y.toDateString()) return `gestern ${hm}`;
+    return `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}. ${hm}`;
+  }
+
+  let rows = [], crews = [], sortK = 'last', sortUp = false, ovState = null;
+
+  function analyse(r) {
+    const d = r.data || {}, ms = d.missions || {}, days = d.days || {};
+    let secs = 0, tasks = 0, logins = 0, wrong = 0, logged = 0;
+    Object.values(days).forEach(v => { secs += v[0] || 0; tasks += v[1] || 0; logins += v[2] || 0; });
+    Object.values(ms).forEach(st => (st.log || []).forEach(l => { if (l) { logged++; wrong += l[0]; } }));
+    const played = (d.stars || 0) > 0 || Object.keys(ms).length > 0 || tasks > 0;
+    return { name: r.name, d, ms, days, stars: d.stars || 0, secs, tasks, logins, wrong, logged, practice: d.practice || 0,
+      rate: logged ? wrong / logged : null, played, todayOn: !!days[today], last: played ? r.updated_at : null,
+      done: Object.values(ms).filter(s => s.done).length };
+  }
+
   async function load() {
-    $('msg').textContent = '';
-    if (!CFG.supabaseUrl || !CFG.supabaseKey) { $('msg').textContent = 'Der Online-Speicher ist noch nicht eingerichtet.'; return; }
-    if (code.length !== 3) { $('msg').textContent = 'Bitte 3 Bilder antippen.'; return; }
+    $('stamp').textContent = 'lädt …';
+    let r;
     try {
-      const h = { 'Content-Type': 'application/json', apikey: CFG.supabaseKey };
-      if (/^eyJ/.test(CFG.supabaseKey)) h.Authorization = 'Bearer ' + CFG.supabaseKey;
-      const r = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/crew_overview`, { method: 'POST', headers: h, body: JSON.stringify({ p_code: code.join('-') }) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const rows = await r.json();
-      if (!rows.length) { $('msg').textContent = 'Code falsch – nochmal versuchen.'; code = []; draw(); return; }
-      show(rows);
-    } catch (e) { $('msg').textContent = 'Keine Verbindung (' + e.message + ').'; }
+      r = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/crew_admin`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseKey }, body: JSON.stringify({ p_key: key }) });
+    } catch (e) { $('stamp').textContent = 'Keine Verbindung – versuche es gleich nochmal.'; return; }
+    if (!r.ok) { msg(r.status === 404 ? 'Die Lehrer-Funktion ist in der Datenbank noch nicht eingerichtet.' : `Fehler beim Laden (${r.status}).`); return; }
+    rows = await r.json();
+    if (!rows.length) { msg('Dieser Lehrer-Link ist ungültig. Öffne den Link aus deiner Anleitung.'); return; }
+    crews = rows.map(analyse);
+    $('stamp').textContent = `Stand ${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+    render();
+    if (ovState) (ovState.t === 'crew' ? openCrew : openMission)(ovState.id, true);
   }
-  function show(rows) {
-    $('login').hidden = true; $('out').hidden = false; $('reload').hidden = false;
-    const played = rows.filter(r => r.stars > 0 || (r.missions && Object.keys(r.missions).length));
-    const fmt = d => new Date(d).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    const miss = ms => Object.entries(ms || {}).map(([id, s]) => {
-      const M = NAMES[id] || { t: id, n: 0, p: '' };
-      if (s.done) return `<span class="m done">${esc(M.p)}: ${esc(M.t)} ✓</span>`;
-      return `<span class="m run">${esc(M.p)}: ${esc(M.t)} · ${s.step || 0}/${M.n || '?'}</span>`;
-    }).join('') || '<span class="dim">–</span>';
-    const sorted = [...played, ...rows.filter(r => !played.includes(r)).sort((a, b) => a.name.localeCompare(b.name))];
-    $('out').innerHTML = `<div class="sum"><div><b>${played.length} / ${rows.length}</b>Crews haben schon gespielt</div>
-      <div><b>${played.reduce((a, r) => a + r.stars, 0)}</b>Sterne insgesamt</div></div>
-      <table><tr><th>Crew</th><th>Sterne</th><th>Missionen</th><th>zuletzt</th></tr>
-      ${sorted.map(r => { const p = played.includes(r); return `<tr><td class="n">${esc(r.name)}</td><td>${p ? r.stars : '<span class="dim">–</span>'}</td><td>${p ? miss(r.missions) : '<span class="dim">noch nicht gespielt</span>'}</td><td>${p ? fmt(r.updated_at) : ''}</td></tr>`; }).join('')}</table>
-      <p class="note">Gespeichert sind nur Crew-Namen. Welches Kind zu welcher Crew gehört, steht nur auf deiner Liste.</p>`;
+  function msg(t) { $('stamp').textContent = ''; $('main').innerHTML = `<div class="msgbox"><b>${esc(t)}</b></div>`; }
+
+  // ---------- Übersicht ----------
+  function render() {
+    const played = crews.filter(c => c.played), todays = crews.filter(c => c.todayOn);
+    const tTasks = crews.reduce((a, c) => a + c.tasks, 0), tToday = crews.reduce((a, c) => a + ((c.days[today] || [])[1] || 0), 0);
+    const W = crews.reduce((a, c) => a + c.wrong, 0), Lg = crews.reduce((a, c) => a + c.logged, 0);
+    let h = `<div class="kpis">
+      <div class="kpi"><b>${played.length}<i> / ${crews.length}</i></b><span>Crews haben schon gespielt</span></div>
+      <div class="kpi"><b>${todays.length}</b><span>Crews heute dabei</span></div>
+      <div class="kpi"><b>${tTasks}</b><span>Aufgaben gelöst · heute ${tToday}</span></div>
+      <div class="kpi"><b>${fmtMin(crews.reduce((a, c) => a + c.secs, 0))}</b><span>Spielzeit insgesamt</span></div>
+      <div class="kpi"><b>${Lg ? (W / Lg).toLocaleString('de-DE', { maximumFractionDigits: 1 }) : '–'}</b><span>Fehlversuche pro Aufgabe (Ø)</span></div>
+      <div class="kpi"><b>${crews.reduce((a, c) => a + c.done, 0)}</b><span>Missionen geschafft</span></div>
+    </div>`;
+
+    h += `<h2>Aktuelle Missionen</h2><div class="mcards">${CUR.map(missionCard).join('')}</div>`;
+    h += `<h2>Aktivität der letzten 14 Tage</h2>${activityChart(crews, 14)}`;
+    h += `<h2>Crews</h2><div class="wrap">${crewTable()}</div>
+      <div class="note">Tipp: Auf eine Crew oder eine Mission tippen für Details. Die Namen der Kinder kannst du in der Crew-Ansicht eintragen – sie bleiben nur auf diesem Gerät gespeichert und gehen nirgends hin.<br>
+      Fehlversuche und Zeiten werden ab dem 17.12.2026 aufgezeichnet. „Live“ lädt alle 30 Sekunden neu.</div>`;
+    $('main').innerHTML = h;
+    document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => openMission(b.dataset.m));
+    document.querySelectorAll('tr.row').forEach(t => t.onclick = () => openCrew(t.dataset.c));
+    document.querySelectorAll('th[data-s]').forEach(t => t.onclick = () => { const k = t.dataset.s; if (sortK === k) sortUp = !sortUp; else { sortK = k; sortUp = k === 'name'; } render(); });
   }
-  $('go').onclick = load; $('reload').onclick = load;
+
+  function mCounts(m) {
+    let done = 0, run = 0;
+    crews.forEach(c => { const st = c.ms[m.id]; if (!st) return; if (st.done) done++; else if (st.step > 0 || st.t0) run++; });
+    return { done, run, none: crews.length - done - run };
+  }
+  function stepStats(m) {
+    return m.steps.map((_, i) => {
+      const v = crews.map(c => ((c.ms[m.id] || {}).log || [])[i]).filter(Boolean);
+      return { n: v.length, err: v.length ? v.reduce((a, l) => a + l[0], 0) / v.length : 0, secs: v.length ? v.reduce((a, l) => a + l[1], 0) / v.length : 0 };
+    });
+  }
+  const STK = { done: '#4b2fa6', run: '#a995e6', none: '#e3ddf3' };
+  function stackBar(c, tot) {
+    return `<div class="stack">${['done', 'run', 'none'].map(k => c[k] ? `<i style="width:${c[k] / tot * 100}%;background:${STK[k]}" data-tip="${{ done: 'geschafft', run: 'unterwegs', none: 'noch nicht gestartet' }[k]}: ${c[k]} Crews"></i>` : '').join('')}</div>
+      <div class="leg"><span style="--c:${STK.done}">geschafft ${c.done}</span><span style="--c:${STK.run}">unterwegs ${c.run}</span><span style="--c:${STK.none}">noch nicht gestartet ${c.none}</span></div>`;
+  }
+  function missionCard(m) {
+    const p = PLN[m.k], c = mCounts(m), ss = stepStats(m);
+    const hard = ss.map((s, i) => ({ i, ...s })).filter(s => s.n && s.err >= 0.5).sort((a, b) => b.err - a.err).slice(0, 3);
+    return `<button class="mcard" data-m="${esc(m.id)}"><span class="chip" style="--c:${p.c}">${p.n} · ${m.n} Aufgaben</span><h3>${esc(m.title)}</h3>
+      ${stackBar(c, crews.length || 1)}
+      <div class="hard"><span class="muted">Knackpunkte</span>${hard.length ? hard.map(s => `<div><em>Ø ${s.err.toLocaleString('de-DE', { maximumFractionDigits: 1 })}</em><span>Nr. ${s.i + 1} (${esc(TYPE[m.steps[s.i].type] || m.steps[s.i].type)}): ${esc(stepText(m, s.i))}</span></div>`).join('') : '<div class="muted">noch keine Daten</div>'}</div></button>`;
+  }
+
+  function activityChart(list, n) {
+    const days = [];
+    for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
+    const data = days.map(d => {
+      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      let t = 0, s = 0, a = 0; list.forEach(c => { const v = c.days[k]; if (v) { a++; t += v[1] || 0; s += v[0] || 0; } });
+      return { d, k, t, s, a };
+    });
+    const max = Math.max(1, ...data.map(x => x.t));
+    return `<div class="chart"><div class="bars">${data.map(x => `<div class="c" data-tip="${WD[x.d.getDay()]} ${fmtDay(x.k)}: ${x.t} Aufgaben · ${x.a} Crews · ${fmtMin(x.s)}">${x.t ? `<b>${x.t}</b>` : ''}<i style="height:${x.t / max * 100}%"></i></div>`).join('')}</div>
+      <div class="xl">${data.map(x => `<span class="${x.d.getDay() % 6 === 0 ? 'we' : ''}">${WD[x.d.getDay()]}<br>${fmtDay(x.k)}</span>`).join('')}</div>
+      <div class="leg" style="margin-top:8px"><span style="--c:#6a4fc4">gelöste Aufgaben pro Tag (alle Crews)</span></div></div>`;
+  }
+
+  function prog(c, m) {
+    const st = c.ms[m.id];
+    if (!st) return '<span class="muted">–</span>';
+    if (st.done) return '<span class="ok">✓ geschafft</span>';
+    const pct = Math.round(Math.min(st.step, m.n) / m.n * 100);
+    return `<div class="pb"><div class="t"><i style="width:${pct}%"></i></div><span>${st.step}/${m.n}</span></div>`;
+  }
+  const kidName = n => kids[n] ? `<small>${esc(kids[n])}</small>` : '';
+  function crewTable() {
+    const val = { name: c => c.name.toLowerCase(), stars: c => c.stars, tasks: c => c.tasks, rate: c => c.rate == null ? -1 : c.rate, secs: c => c.secs, last: c => c.last || '' };
+    CUR.forEach(m => { val[m.id] = c => { const st = c.ms[m.id]; return !st ? -1 : st.done ? 1e6 : st.step; }; });
+    const L = [...crews].sort((a, b) => { const x = val[sortK](a), y = val[sortK](b); return (x > y ? 1 : x < y ? -1 : a.name.localeCompare(b.name)) * (sortUp ? 1 : -1); });
+    const th = (k, t, num) => `<th data-s="${k}" class="${num ? 'num ' : ''}${sortK === k ? 's' + (sortUp ? ' up' : '') : ''}">${t}</th>`;
+    return `<table><tr>${th('name', 'Crew')}${th('stars', 'Sterne', 1)}${CUR.map(m => th(m.id, PLN[m.k].n)).join('')}${th('tasks', 'Aufgaben', 1)}${th('rate', 'Fehler / Aufg.', 1)}${th('secs', 'Spielzeit', 1)}${th('last', 'zuletzt')}</tr>
+      ${L.map(c => `<tr class="row" data-c="${esc(c.name)}"><td class="n"><b>${c.todayOn ? '<span class="today" title="heute dabei"></span>' : ''}${esc(c.name)}</b>${kidName(c.name)}</td>
+        <td class="num">${c.played ? c.stars : '<span class="muted">–</span>'}</td>${CUR.map(m => `<td>${prog(c, m)}</td>`).join('')}
+        <td class="num">${c.tasks || '<span class="muted">–</span>'}</td><td class="num">${c.rate == null ? '<span class="muted">–</span>' : c.rate.toLocaleString('de-DE', { maximumFractionDigits: 1 })}</td>
+        <td class="num">${c.secs ? fmtMin(c.secs) : '<span class="muted">–</span>'}</td><td>${c.played ? fmtWhen(c.last) : '<span class="muted">noch nicht gespielt</span>'}</td></tr>`).join('')}</table>`;
+  }
+
+  // ---------- Detail-Overlays ----------
+  function cell(m, i, l, extra) {
+    const t = `Nr. ${i + 1} · ${chapterOf(m, i).replace(/^.*·\s*/, '')} – ${stepText(m, i)}`;
+    if (!l) return `<div class="cell open${extra || ''}" data-tip="${esc(t)}<br>noch offen">${i + 1}</div>`;
+    const e = l[0], cls = e >= 3 ? 'e3' : 'e' + e;
+    return `<div class="cell ${cls}${extra || ''}" data-tip="${esc(t)}<br><b>${e} Fehlversuch${e === 1 ? '' : 'e'}</b> · ${l[1]} s">${e || '✓'}</div>`;
+  }
+  const errLegend = `<div class="leg" style="margin-top:10px"><span style="--c:#fde9cf">✓ ohne Fehler</span><span style="--c:#f8c27c">1 Fehlversuch</span><span style="--c:#ec8a2c">2</span><span style="--c:#b4500e">3 und mehr</span><span style="--c:#fff;outline:1.5px dashed #c9c2dc">noch offen</span></div>`;
+
+  function openCrew(name, refresh) {
+    const c = crews.find(x => x.name === name); if (!c) return;
+    ovState = { t: 'crew', id: name };
+    const cur = CUR.map(m => {
+      const st = c.ms[m.id] || {};
+      const head = !c.ms[m.id] ? '<span class="muted">noch nicht gestartet</span>' : st.done ? `<span class="ok">✓ geschafft${st.t1 ? ' am ' + fmtDay(st.t1) : ''}</span>` : `<span>Schritt ${st.step} von ${m.n}${st.t0 ? ' · gestartet ' + fmtDay(st.t0) : ''}</span>`;
+      const strip = m.steps.map((s, i) => {
+        const l = (st.log || [])[i];
+        const solvedNoLog = !l && (st.done || i < (st.step || 0));
+        if (solvedNoLog) return `<div class="cell e0${s.stage && i ? ' chap' : ''}" data-tip="Nr. ${i + 1} · ${esc(stepText(m, i))}<br>gelöst (vor dem 17.12., ohne Aufzeichnung)">✓</div>`;
+        return cell(m, i, l, s.stage && i ? ' chap' : '');
+      }).join('');
+      return `<div class="mblock"><h4><span class="chip" style="--c:${PLN[m.k].c}">${PLN[m.k].n}</span>${esc(m.title)} ${head}</h4><div class="strip">${strip}</div></div>`;
+    }).join('');
+    const olds = Object.entries(c.ms).filter(([id]) => !CUR.find(m => m.id === id)).map(([id, st]) => { const i = mInfo(id); return `<div>${PLN[i.k] ? PLN[i.k].n + ': ' : ''}${esc(i.title)} – ${st.done ? '<span class="ok">✓ geschafft</span>' : `${st.step}${i.n ? '/' + i.n : ''} Schritte`}</div>`; }).join('');
+    const dk = Object.keys(c.days).sort().reverse();
+    $('ovc').innerHTML = `<div class="ovh"><h3>${esc(c.name)}</h3><span class="muted">${c.played ? 'zuletzt ' + fmtWhen(c.last) : 'hat noch nicht gespielt'}</span></div>
+      <label class="kname">Kind: <input id="kid" value="${esc(kids[c.name] || '')}" placeholder="Name (nur auf diesem Gerät)" autocomplete="off"></label>
+      <div class="kpis" style="margin-top:10px">
+        <div class="kpi"><b>${c.stars}</b><span>Sterne</span></div><div class="kpi"><b>${c.tasks}</b><span>Aufgaben gelöst</span></div>
+        <div class="kpi"><b>${c.rate == null ? '–' : c.rate.toLocaleString('de-DE', { maximumFractionDigits: 1 })}</b><span>Fehlversuche pro Aufgabe</span></div>
+        <div class="kpi"><b>${c.secs ? fmtMin(c.secs) : '–'}</b><span>Spielzeit</span></div><div class="kpi"><b>${c.logins}</b><span>Logins</span></div>
+        <div class="kpi"><b>${c.practice}</b><span>Übungsaufgaben danach</span></div></div>
+      <h2>Missionen – jede Aufgabe einzeln</h2>${cur}${errLegend}
+      ${olds ? `<h2>Frühere Missionen</h2><div class="mblock" style="line-height:1.8">${olds}</div>` : ''}
+      ${dk.length ? `<h2>Tage</h2><table class="daytab"><tr><th>Tag</th><th class="num">Aufgaben</th><th class="num">Spielzeit</th><th class="num">Logins</th></tr>${dk.map(k => { const v = c.days[k]; const d = new Date(k + 'T12:00'); return `<tr><td>${WD[d.getDay()]} ${fmtDay(k)}</td><td class="num">${v[1]}</td><td class="num">${fmtMin(v[0])}</td><td class="num">${v[2]}</td></tr>`; }).join('')}</table>` : ''}`;
+    const inp = $('kid'); inp.oninput = () => { const v = inp.value.trim(); if (v) kids[c.name] = v; else delete kids[c.name]; saveKids(); };
+    show(refresh);
+  }
+
+  function openMission(id, refresh) {
+    const m = MIS[id]; if (!m) return;
+    ovState = { t: 'mission', id };
+    const c = mCounts(m), ss = stepStats(m);
+    const started = crews.filter(x => x.ms[m.id]).sort((a, b) => ((b.ms[m.id].done ? 1e6 : b.ms[m.id].step) - (a.ms[m.id].done ? 1e6 : a.ms[m.id].step)) || a.name.localeCompare(b.name));
+    const head = `<tr><th></th>${m.steps.map((s, i) => `<th>${i + 1}</th>`).join('')}</tr>`;
+    const body = started.map(x => { const st = x.ms[m.id]; return `<tr><td class="rl">${esc(x.name)}${kids[x.name] ? ` <small>${esc(kids[x.name])}</small>` : ''}</td>${m.steps.map((s, i) => {
+      const l = (st.log || [])[i];
+      if (!l && (st.done || i < st.step)) return `<td><div class="cell e0" data-tip="Nr. ${i + 1} · ${esc(stepText(m, i))}<br>gelöst (ohne Aufzeichnung)">✓</div></td>`;
+      return `<td>${cell(m, i, l)}</td>`; }).join('')}</tr>`; }).join('');
+    const avg = `<tr class="avg"><td class="rl">Ø Fehlversuche</td>${ss.map(s => `<td class="avgc">${s.n ? s.err.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : ''}</td>`).join('')}</tr>
+      <tr class="avg"><td class="rl">Ø Zeit</td>${ss.map(s => `<td class="avgc">${s.n ? Math.round(s.secs) + 's' : ''}</td>`).join('')}</tr>`;
+    const chap = m.steps.map((s, i) => s.stage ? `<div><b>${i + 1}</b> ${esc(s.stage)}</div>` : '').join('');
+    const hard = ss.map((s, i) => ({ i, ...s })).filter(s => s.n && s.err >= 0.5).sort((a, b) => b.err - a.err).slice(0, 5);
+    $('ovc').innerHTML = `<div class="ovh"><span class="chip" style="--c:${PLN[m.k].c}">${PLN[m.k].n}</span><h3>${esc(m.title)}</h3><span class="muted">${m.n} Aufgaben</span></div>
+      <div style="margin-top:12px">${stackBar(c, crews.length || 1)}</div>
+      <h2>Klassenübersicht – wer steckt wo?</h2>
+      ${started.length ? `<div class="mblock wrap"><table class="hm">${head}${body}${avg}</table>${errLegend}</div>` : '<div class="mblock muted">Noch keine Crew hat diese Mission gestartet.</div>'}
+      ${hard.length ? `<h2>Knackpunkte</h2><div class="mblock hard" style="margin-top:0">${hard.map(s => `<div><em>Ø ${s.err.toLocaleString('de-DE', { maximumFractionDigits: 1 })}</em><span>Nr. ${s.i + 1} (${esc(TYPE[m.steps[s.i].type] || m.steps[s.i].type)}): ${esc(stepText(m, s.i))} <span class="muted">· ${s.n} Crews</span></span></div>`).join('')}</div>` : ''}
+      <h2>Kapitel</h2><div class="mblock chapters">${chap}</div>`;
+    show(refresh);
+  }
+  function show(refresh) { $('ov').hidden = false; if (!refresh) $('ov').scrollTop = 0; document.body.style.overflow = 'hidden'; }
+  function closeOv() { $('ov').hidden = true; ovState = null; document.body.style.overflow = ''; hideTip(); render(); }
+  $('ovx').onclick = closeOv;
+  $('ov').onclick = e => { if (e.target === $('ov')) closeOv(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ov').hidden) closeOv(); });
+
+  // ---------- Tooltip (Maus und Antippen) ----------
+  const tip = $('tip');
+  function showTip(el, x, y) {
+    tip.innerHTML = el.dataset.tip; tip.hidden = false;
+    const r = tip.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(x + 14, innerWidth - r.width - 8)) + 'px';
+    tip.style.top = (y + 16 + r.height > innerHeight ? y - r.height - 12 : y + 16) + 'px';
+  }
+  function hideTip() { tip.hidden = true; }
+  document.addEventListener('mousemove', e => { const el = e.target.closest('[data-tip]'); if (el) showTip(el, e.clientX, e.clientY); else hideTip(); });
+  document.addEventListener('touchstart', e => { const el = e.target.closest('[data-tip]'); if (el) { const t = e.touches[0]; showTip(el, t.clientX, t.clientY); } else hideTip(); }, { passive: true });
+
+  // ---------- Start ----------
+  $('reload').onclick = load;
+  let timer = setInterval(() => { if ($('live').checked && !document.hidden) load(); }, 30000);
+  if (!key) msg('Öffne das Cockpit über deinen persönlichen Lehrer-Link (steht in deiner Anleitung).');
+  else load();
 })();
 </script>
 </body>
