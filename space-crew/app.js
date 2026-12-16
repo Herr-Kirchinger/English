@@ -318,7 +318,6 @@
     document.getElementById('home').onclick = logout;
     document.getElementById('hangar').onclick = () => renderHangar('figur');
     document.querySelectorAll('.planet[data-p]').forEach(b => b.onclick = () => renderMission(b.dataset.p, true));
-    if (fresh) { curGuide = 'stella'; const sid = screenId; setTimeout(() => { if (sid === screenId) talk('stella', hello); }, 300); }
   }
 
   // ---------- 5) Hangar ----------
@@ -355,10 +354,11 @@
   // Schritt-Typen: choose (Antwort tippen) · compare (<, =, >) · input (Felder + Zahlenfeld) · measure (Lineal + Felder) · order (der Reihe nach tippen)
   // Optional: stage/stageIntro (neuer Bauabschnitt mit eigener Einleitung), tip (Hilfe bei Fehler), say (was die Figur sagt)
   // ---------- Stimmen: jede Figur spricht mit ihrer eigenen, festen Stimme ----------
-  // Gleiche Gerätestimme? Dann unterscheiden sich die Figuren über Tonhöhe und Tempo.
+  // Oki und Stella sprechen natürlich (ohne verstellte Tonhöhe); Bolt klingt bewusst wie ein Roboter.
+  // Hochwertige Stimmen (Premium/Enhanced/Natural/Google) werden automatisch bevorzugt.
   const VOICES = {
-    stella: { lang: 'de-DE', pitch: 1.1, rate: 1.0, pref: ['Anna', 'Petra', 'Helena', 'Marlene', 'Vicki', 'Katja', 'Hedda', 'Google Deutsch'] },
-    oki: { lang: 'de-DE', pitch: 1.5, rate: 0.95, pref: ['Helena', 'Petra', 'Marlene', 'Anna', 'Vicki', 'Katja', 'Hedda', 'Google Deutsch'] },
+    stella: { lang: 'de-DE', pitch: 1.0, rate: 1.0, pref: ['Anna', 'Petra', 'Helena', 'Marlene', 'Vicki', 'Katja', 'Hedda', 'Google Deutsch'] },
+    oki: { lang: 'de-DE', pitch: 1.0, rate: 0.97, pref: ['Anna', 'Helena', 'Petra', 'Marlene', 'Vicki', 'Seraphina', 'Amala', 'Katja', 'Google Deutsch', 'Hedda'] },
     bolt: { lang: 'de-DE', pitch: 0.7, rate: 0.92, pref: ['Markus', 'Yannick', 'Martin', 'Viktor', 'Hans', 'Stefan', 'Conrad', 'Killian', 'Google Deutsch'] },
     blip: { lang: 'en-GB', pitch: 1.3, rate: 0.85, pref: ['Kate', 'Serena', 'Martha', 'Stephanie', 'Daniel', 'Arthur', 'Google UK English Female', 'Libby', 'Sonia', 'Hazel', 'Google UK English Male'] }
   };
@@ -377,9 +377,12 @@
     const map = {}, taken = new Set();
     const byLang = l => all.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(l.slice(0, 2)) && !ODD.test(v.name))
       .sort((a, b) => (b.lang.replace('_', '-') === l) - (a.lang.replace('_', '-') === l) || a.name.localeCompare(b.name));
-    ['bolt', 'stella', 'oki', 'blip'].forEach(k => {
+    ['oki', 'bolt', 'blip', 'stella'].forEach(k => {
       const c = VOICES[k], list = byLang(c.lang);
-      const fromPref = c.pref.map(n => list.find(v => v.name.includes(n) && !taken.has(v.name))).find(Boolean);
+      const good = v => /Premium|Enhanced|Erweitert|Natural|Neural|Online|Google/i.test(v.name);
+      const fromPref = c.pref.map(n => list.find(v => v.name.includes(n) && good(v) && !taken.has(v.name))).find(Boolean)
+        || (k !== 'bolt' && list.find(v => good(v) && !taken.has(v.name)))
+        || c.pref.map(n => list.find(v => v.name.includes(n) && !taken.has(v.name))).find(Boolean);
       const v = fromPref || list.find(v => !taken.has(v.name)) || list[0] || null;
       if (v) taken.add(v.name); map[k] = v;
     });
