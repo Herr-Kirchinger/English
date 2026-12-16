@@ -84,6 +84,23 @@ td.n b{font-size:15px}td.n small{display:block;color:#7a7392;font-size:12px}
 .tip{position:fixed;z-index:40;pointer-events:none;background:#221a38;color:#fff;font-size:12.5px;line-height:1.35;padding:7px 10px;border-radius:8px;max-width:300px;box-shadow:0 4px 14px #0004}
 .msgbox{background:#fff;border-radius:14px;padding:22px;margin-top:30px;box-shadow:0 1px 4px #0000000f;font-size:16px;line-height:1.5}
 .note{font-size:12.5px;color:#7a7392;margin-top:14px;line-height:1.5}
+
+.codes{display:inline-flex;gap:3px;vertical-align:middle}.codes img{width:30px;height:30px}
+.lt td{vertical-align:middle}.lt td.k input{font:inherit;padding:5px 8px;border:1.5px solid #e2dcf2;border-radius:8px;width:100%;min-width:160px;background:#fff}
+.lt td.k input:focus{border-color:#8a72d8;outline:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.btn.l{background:#e6e0f5;color:#241a4f}
+.infobox{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 4px #0000000f;line-height:1.5}
+.st{font-size:12.5px}.st.on{color:#1f7a3a;font-weight:700}
+.ovh .codes{margin-left:4px}
+.printhead{display:none}
+@media print{
+  body{background:#fff}header,main,.x,.tools,.noprint,#tip{display:none!important}
+  .ov{position:static;background:none;padding:0;overflow:visible}.ovbox{box-shadow:none;padding:0;max-width:none;background:#fff}
+  .printhead{display:block;font-size:20px;font-weight:700;margin-bottom:10px}
+  .lt{box-shadow:none;border:1px solid #999}.lt th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .lt td.k input{border:0;padding:0}.lt td,.lt th{border-bottom:1px solid #bbb}
+}
 @media(max-width:640px){header{flex-wrap:wrap}.kpi b{font-size:23px}}
 </style>
 </head>
@@ -93,11 +110,13 @@ td.n b{font-size:15px}td.n small{display:block;color:#7a7392;font-size:12px}
   <div><h1>Space Crew · Lehrer-Cockpit</h1><small id="stamp">lädt …</small></div>
   <span class="sp"></span>
   <label class="live"><input type="checkbox" id="live" checked> Live</label>
+  <button class="btn g" id="listb">Namen &amp; Codes</button>
   <button class="btn g" id="reload">Aktualisieren</button>
 </header>
 <main id="main"></main>
 <div id="ov" class="ov" hidden><div class="ovbox"><button class="x" id="ovx" aria-label="Schließen">✕</button><div id="ovc"></div></div></div>
 <div id="tip" class="tip" hidden></div>
+<input type="file" id="file" accept=".json,application/json,.csv,.txt" hidden>
 <script src="config.js"></script>
 <script src="missions.js"></script>
 <script>
@@ -132,6 +151,13 @@ td.n b{font-size:15px}td.n small{display:block;color:#7a7392;font-size:12px}
   let kids = {};
   try { kids = JSON.parse(localStorage.getItem('sc_kids') || '{}'); } catch (e) { }
   const saveKids = () => { try { localStorage.setItem('sc_kids', JSON.stringify(kids)); } catch (e) { } };
+  // Geheim-Codes: kommen NUR aus deiner lokalen Datei und bleiben auf diesem Gerät (nicht online)
+  let codes = {};
+  try { codes = JSON.parse(localStorage.getItem('sc_codes') || '{}'); } catch (e) { }
+  const saveCodes = () => { try { localStorage.setItem('sc_codes', JSON.stringify(codes)); } catch (e) { } };
+  const SYM = { rocket: 'symbol-rakete', star: 'symbol-stern', moon: 'symbol-mond', planet: 'symbol-planet', comet: 'symbol-komet', alien: 'symbol-alien', ufo: 'symbol-ufo', earth: 'symbol-erde', sun: 'symbol-sonne' };
+  const SYMDE = { rocket: 'Rakete', star: 'Stern', moon: 'Mond', planet: 'Planet', comet: 'Komet', alien: 'Alien', ufo: 'Ufo', earth: 'Erde', sun: 'Sonne' };
+  const codeHTML = c => c ? `<span class="codes" title="${c.split('-').map(k => SYMDE[k]).join(' – ')}">${c.split('-').map(k => `<img src="img/${SYM[k]}.png" alt="${SYMDE[k]}">`).join('')}</span>` : '';
 
   // ---------- Daten ----------
   const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
@@ -173,7 +199,7 @@ td.n b{font-size:15px}td.n small{display:block;color:#7a7392;font-size:12px}
     crews = rows.map(analyse);
     $('stamp').textContent = `Stand ${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
     render();
-    if (ovState) (ovState.t === 'crew' ? openCrew : openMission)(ovState.id, true);
+    if (ovState && !(document.activeElement && document.activeElement.tagName === 'INPUT')) ({ crew: openCrew, mission: openMission, list: openList })[ovState.t](ovState.id, true);
   }
   function msg(t) { $('stamp').textContent = ''; $('main').innerHTML = `<div class="msgbox"><b>${esc(t)}</b></div>`; }
 
@@ -194,7 +220,7 @@ td.n b{font-size:15px}td.n small{display:block;color:#7a7392;font-size:12px}
     h += `<h2>Aktuelle Missionen</h2><div class="mcards">${CUR.map(missionCard).join('')}</div>`;
     h += `<h2>Aktivität der letzten 14 Tage</h2>${activityChart(crews, 14)}`;
     h += `<h2>Crews</h2><div class="wrap">${crewTable()}</div>
-      <div class="note">Tipp: Auf eine Crew oder eine Mission tippen für Details. Die Namen der Kinder kannst du in der Crew-Ansicht eintragen – sie bleiben nur auf diesem Gerät gespeichert und gehen nirgends hin.<br>
+      <div class="note">Tipp: Auf eine Crew oder eine Mission tippen für Details. Namen und Geheim-Codes findest du oben unter „Namen &amp; Codes“ – sie bleiben nur auf diesem Gerät gespeichert und gehen nirgends hin.<br>
       Fehlversuche und Zeiten werden ab dem 17.12.2026 aufgezeichnet. „Live“ lädt alle 30 Sekunden neu.</div>`;
     $('main').innerHTML = h;
     document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => openMission(b.dataset.m));
@@ -285,7 +311,7 @@ td.n b{font-size:15px}td.n small{display:block;color:#7a7392;font-size:12px}
     }).join('');
     const olds = Object.entries(c.ms).filter(([id]) => !CUR.find(m => m.id === id)).map(([id, st]) => { const i = mInfo(id); return `<div>${PLN[i.k] ? PLN[i.k].n + ': ' : ''}${esc(i.title)} – ${st.done ? '<span class="ok">✓ geschafft</span>' : `${st.step}${i.n ? '/' + i.n : ''} Schritte`}</div>`; }).join('');
     const dk = Object.keys(c.days).sort().reverse();
-    $('ovc').innerHTML = `<div class="ovh"><h3>${esc(c.name)}</h3><span class="muted">${c.played ? 'zuletzt ' + fmtWhen(c.last) : 'hat noch nicht gespielt'}</span></div>
+    $('ovc').innerHTML = `<div class="ovh"><h3>${esc(c.name)}</h3>${codeHTML(codes[c.name])}<span class="muted">${c.played ? 'zuletzt ' + fmtWhen(c.last) : 'hat noch nicht gespielt'}</span></div>
       <label class="kname">Kind: <input id="kid" value="${esc(kids[c.name] || '')}" placeholder="Name (nur auf diesem Gerät)" autocomplete="off"></label>
       <div class="kpis" style="margin-top:10px">
         <div class="kpi"><b>${c.stars}</b><span>Sterne</span></div><div class="kpi"><b>${c.tasks}</b><span>Aufgaben gelöst</span></div>
@@ -321,6 +347,57 @@ td.n b{font-size:15px}td.n small{display:block;color:#7a7392;font-size:12px}
       <h2>Kapitel</h2><div class="mblock chapters">${chap}</div>`;
     show(refresh);
   }
+  // ---------- Namen & Codes ----------
+  let listSort = 'kind';
+  function openList(_, refresh) {
+    ovState = { t: 'list', id: '' };
+    const has = Object.keys(codes).length > 0;
+    const byName = Object.fromEntries(crews.map(c => [c.name, c]));
+    const names = crews.length ? crews.map(c => c.name) : Object.keys(codes);
+    const L = [...names].sort((a, b) => {
+      if (listSort === 'kind') { const kk = n => /^\p{L}/u.test(kids[n] || '') ? kids[n] : '\uffff' + (kids[n] || ''), x = kk(a), y = kk(b); return x.localeCompare(y, 'de') || a.localeCompare(b); }
+      return a.localeCompare(b, 'de');
+    });
+    const status = n => { const c = byName[n]; if (!c) return ''; if (c.todayOn) return '<span class="st on">heute dabei</span>'; return c.played ? `<span class="st">${esc(fmtWhen(c.last))}</span>` : '<span class="st muted">noch nicht gespielt</span>'; };
+    $('ovc').innerHTML = `<div class="printhead">Space Crew – Namen und Geheim-Codes (nur für die Lehrkraft)</div>
+      <div class="ovh noprint"><h3>Namen &amp; Codes</h3><span class="muted">nur auf diesem Gerät</span></div>
+      <div class="tools"><button class="btn" id="lload">${has ? 'Liste neu laden' : 'Liste laden'}</button>
+        <button class="btn l" id="lsort">Sortieren: ${listSort === 'kind' ? 'nach Kind' : 'nach Crew'}</button>
+        ${has ? '<button class="btn l" id="lprint">Drucken</button><button class="btn l" id="lforget">Von diesem Gerät löschen</button>' : ''}</div>
+      ${has ? '' : `<div class="infobox noprint" style="margin-bottom:12px"><b>Die Codes sind aus Datenschutzgründen nicht online gespeichert.</b><br>
+        Tippe auf „Liste laden“ und wähle die Datei <b>„Space Crew - Namen und Codes (nur lokal).json“</b> aus deinem Space-Crew-Ordner.
+        Namen und Codes bleiben danach nur auf diesem Gerät. Auf dem iPad die Datei vorher z. B. per AirDrop in „Dateien“ legen.</div>`}
+      <div class="wrap"><table class="lt"><tr><th>Kind</th><th>Crew-Name</th><th>Geheim-Code</th><th class="noprint">Status</th></tr>
+      ${L.map(n => `<tr><td class="k"><input data-n="${esc(n)}" value="${esc(kids[n] || '')}" placeholder="Name eintragen" autocomplete="off"></td><td><b>${esc(n)}</b></td>
+        <td>${codes[n] ? codeHTML(codes[n]) + ` <span class="muted" style="font-size:12px">${codes[n].split('-').map(k => SYMDE[k]).join(' – ')}</span>` : '<span class="muted">–</span>'}</td><td class="noprint">${status(n)}</td></tr>`).join('')}</table></div>
+      <div class="note noprint">Die Liste kommt aus deiner Datei und wird nirgends hochgeladen. Namen kannst du hier auch direkt eintragen oder ändern.</div>`;
+    $('lload').onclick = () => $('file').click();
+    $('lsort').onclick = () => { listSort = listSort === 'kind' ? 'crew' : 'kind'; openList(0, true); };
+    if (has) {
+      $('lprint').onclick = () => window.print();
+      $('lforget').onclick = () => { if (confirm('Namen und Codes von diesem Gerät löschen?')) { codes = {}; kids = {}; saveCodes(); saveKids(); openList(0, true); } };
+    }
+    document.querySelectorAll('.lt input[data-n]').forEach(inp => inp.oninput = () => { const v = inp.value.trim(); if (v) kids[inp.dataset.n] = v; else delete kids[inp.dataset.n]; saveKids(); });
+    show(refresh);
+  }
+  $('file').onchange = async () => {
+    const f = $('file').files[0]; $('file').value = ''; if (!f) return;
+    let list = [];
+    try {
+      const txt = await f.text();
+      let j = null; try { j = JSON.parse(txt); } catch (e) { }
+      const arr = j ? (Array.isArray(j) ? j : j.crews || []) : txt.split(/\r?\n/).map(l => l.split(/[;,\t]/));
+      list = arr.map(x => Array.isArray(x) ? { crew: x[0], code: x[1], kind: x[2] } : x)
+        .map(x => ({ crew: String(x.crew || x.name || '').trim(), code: String(x.code || '').trim(), kind: String(x.kind || '').trim() }))
+        .filter(x => x.crew && /^[a-z]+-[a-z]+-[a-z]+$/.test(x.code) && x.code.split('-').every(k => SYM[k]));
+    } catch (e) { }
+    if (!list.length) { alert('In dieser Datei habe ich keine Crew-Liste gefunden.'); return; }
+    list.forEach(x => { codes[x.crew] = x.code; if (x.kind) kids[x.crew] = x.kind; });
+    saveCodes(); saveKids();
+    openList(0, true); if (!crews.length) return; render();
+  };
+  $('listb').onclick = () => openList();
+
   function show(refresh) { $('ov').hidden = false; if (!refresh) $('ov').scrollTop = 0; document.body.style.overflow = 'hidden'; }
   function closeOv() { $('ov').hidden = true; ovState = null; document.body.style.overflow = ''; hideTip(); render(); }
   $('ovx').onclick = closeOv;
