@@ -109,14 +109,21 @@
     async rpc(fn, body) {
       const r = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/${fn}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseKey, Authorization: `Bearer ${CFG.supabaseKey}` },
+        headers: Object.assign({ 'Content-Type': 'application/json', apikey: CFG.supabaseKey }, /^eyJ/.test(CFG.supabaseKey) ? { Authorization: `Bearer ${CFG.supabaseKey}` } : {}),
         body: JSON.stringify(body || {})
       });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     },
     list() { return this.rpc('crew_list'); },
-    login(name, code) { return this.rpc('crew_login', { p_name: name, p_code: code }); },
+    async login(name, code) {
+      const d = await this.rpc('crew_login', { p_name: name, p_code: code });
+      // Erster Online-Login: bisherigen Spielstand von diesem Tablet übernehmen
+      const empty = x => !x || (!x.stars && !(x.missions && Object.keys(x.missions).length));
+      if (d && empty(d)) { try { const loc = (JSON.parse(localStorage.getItem('spacecrew_local_v2')) || {})[name]; if (!empty(loc)) return loc; } catch (e) { } }
+      return d;
+    },
+    overview(code) { return this.rpc('crew_overview', { p_code: code }); },
     save(name, code, data) { return this.rpc('crew_save', { p_name: name, p_code: code, p_data: data }); }
   } : {
     KEY: 'spacecrew_local_v2',
@@ -347,6 +354,7 @@
     if (speechReady || !window.speechSynthesis) return; speechReady = true;
     try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
   }, { passive: true });
+  window.SC_SPEAK = w => speak(w);
   function speak(w) {
     if (!window.speechSynthesis || !w) return;
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(w); u.lang = 'en-GB'; if (VOICE) u.voice = VOICE; u.rate = .8; u.pitch = 1.05; speechSynthesis.speak(u); } catch (e) {}
@@ -558,11 +566,14 @@
         <div class="storybox">
           ${m.visual ? rocketPanel(st.step, m.steps.length, false, m.visual) : ''}
           <div class="storyr"><div class="chap">${esc(step.stage || '')}</div>${guide(p.guide, step.story, st.step > 0, 150)}
-          <button class="big small" id="go">Los geht's!</button></div>
+          <div class="storybtns">${m.lang === 'en' ? `<button class="icon-btn dark" id="slisten">${SPEAKER.replace('56%', '22').replace('56%', '22')} Listen</button>` : ''}
+          <button class="big small" id="go">${m.lang === 'en' ? "Let's go!" : "Los geht's!"}</button></div></div>
         </div>
       </div>`);
     document.getElementById('back').onclick = () => renderStation(false);
     document.getElementById('go').onclick = () => { st.card = st.step; queueSave(); renderMission(p.key); };
+    const sl = document.getElementById('slisten');
+    if (sl) { sl.onclick = () => speak(step.story); setTimeout(() => speak(step.story), 400); }
   }
   function finishMission(p, m, st) {
     st.done = true;

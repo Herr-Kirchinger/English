@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Space Crew – Lehrer-Übersicht</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f2fb;color:#241c3d}
+header{background:#2b2160;color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
+header h1{font-size:20px;margin:0}header .sp{flex:1}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px #0001}
+.code{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.sym{width:62px;height:62px;border-radius:14px;border:2px solid #ddd6f3;background:#fff;display:grid;place-items:center;cursor:pointer}
+.sym img{width:46px;height:46px}
+.picked{display:flex;gap:8px;min-height:62px;align-items:center}
+.picked img{width:44px;height:44px}
+button.b{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 18px;background:#f5b400;cursor:pointer}
+button.g{background:#eee}
+.msg{margin-top:8px;color:#b3261e;font-weight:600}
+.sum{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.sum div{background:#fff;border-radius:14px;padding:10px 16px;box-shadow:0 2px 8px #0001}.sum b{font-size:24px;display:block}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px #0001}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid #eee;font-size:15px;vertical-align:top}
+th{background:#ece8fa;font-size:13px}
+td.n{font-weight:700}.dim{color:#999}
+.m{display:inline-block;border-radius:8px;padding:1px 7px;margin:1px 3px 1px 0;font-size:12.5px;font-weight:600;background:#eee}
+.m.done{background:#d7f5df;color:#14612f}.m.run{background:#fff1c2;color:#7a5a00}
+.note{font-size:13px;color:#666;margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1>Space Crew – Lehrer-Übersicht</h1><span class="sp"></span><button class="b g" id="reload" hidden>Aktualisieren</button></header>
+<main>
+  <div class="card" id="login">
+    <b>Code der Crew „Komet“ eingeben</b>
+    <div class="code" id="syms"></div>
+    <div class="picked" id="picked"></div>
+    <div style="display:flex;gap:10px;margin-top:10px"><button class="b" id="go">Anzeigen</button><button class="b g" id="clr">Löschen</button></div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div id="out" hidden></div>
+</main>
+<script src="config.js"></script>
+<script src="missions.js"></script>
+<script>
+(function () {
+  const CFG = window.SPACE_CONFIG || {};
+  const SYM = { rocket: 'symbol-rakete', star: 'symbol-stern', moon: 'symbol-mond', planet: 'symbol-planet', comet: 'symbol-komet', alien: 'symbol-alien', ufo: 'symbol-ufo', earth: 'symbol-erde', sun: 'symbol-sonne' };
+  const NAMES = {}; const PL = { english: 'Englisch', music: 'Musik', maths: 'Mathe' };
+  NAMES['en-school-things-blip'] = { t: "Blip's schoolbag (alt)", n: 33, p: 'Englisch' }; NAMES['ma-laengen-raketenwerft'] = { t: 'Bolts Raketenwerft (alt)', n: 40, p: 'Mathe' };
+  Object.entries(window.MISSIONS || {}).forEach(([k, m]) => { if (m && m.id) NAMES[m.id] = { t: m.title, n: (m.steps || []).length, p: PL[k] || k }; });
+  let code = [];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  $('syms').innerHTML = Object.entries(SYM).map(([k, f]) => `<button class="sym" data-k="${k}"><img src="img/${f}.png" alt="${k}"></button>`).join('');
+  const draw = () => { $('picked').innerHTML = code.map(k => `<img src="img/${SYM[k]}.png" alt="">`).join(''); };
+  document.querySelectorAll('.sym').forEach(b => b.onclick = () => { if (code.length < 3) { code.push(b.dataset.k); draw(); } });
+  $('clr').onclick = () => { code = []; draw(); $('msg').textContent = ''; };
+  async function load() {
+    $('msg').textContent = '';
+    if (!CFG.supabaseUrl || !CFG.supabaseKey) { $('msg').textContent = 'Der Online-Speicher ist noch nicht eingerichtet.'; return; }
+    if (code.length !== 3) { $('msg').textContent = 'Bitte 3 Bilder antippen.'; return; }
+    try {
+      const h = { 'Content-Type': 'application/json', apikey: CFG.supabaseKey };
+      if (/^eyJ/.test(CFG.supabaseKey)) h.Authorization = 'Bearer ' + CFG.supabaseKey;
+      const r = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/crew_overview`, { method: 'POST', headers: h, body: JSON.stringify({ p_code: code.join('-') }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const rows = await r.json();
+      if (!rows.length) { $('msg').textContent = 'Code falsch – nochmal versuchen.'; code = []; draw(); return; }
+      show(rows);
+    } catch (e) { $('msg').textContent = 'Keine Verbindung (' + e.message + ').'; }
+  }
+  function show(rows) {
+    $('login').hidden = true; $('out').hidden = false; $('reload').hidden = false;
+    const played = rows.filter(r => r.stars > 0 || (r.missions && Object.keys(r.missions).length));
+    const fmt = d => new Date(d).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const miss = ms => Object.entries(ms || {}).map(([id, s]) => {
+      const M = NAMES[id] || { t: id, n: 0, p: '' };
+      if (s.done) return `<span class="m done">${esc(M.p)}: ${esc(M.t)} ✓</span>`;
+      return `<span class="m run">${esc(M.p)}: ${esc(M.t)} · ${s.step || 0}/${M.n || '?'}</span>`;
+    }).join('') || '<span class="dim">–</span>';
+    const sorted = [...played, ...rows.filter(r => !played.includes(r)).sort((a, b) => a.name.localeCompare(b.name))];
+    $('out').innerHTML = `<div class="sum"><div><b>${played.length} / ${rows.length}</b>Crews haben schon gespielt</div>
+      <div><b>${played.reduce((a, r) => a + r.stars, 0)}</b>Sterne insgesamt</div></div>
+      <table><tr><th>Crew</th><th>Sterne</th><th>Missionen</th><th>zuletzt</th></tr>
+      ${sorted.map(r => { const p = played.includes(r); return `<tr><td class="n">${esc(r.name)}</td><td>${p ? r.stars : '<span class="dim">–</span>'}</td><td>${p ? miss(r.missions) : '<span class="dim">noch nicht gespielt</span>'}</td><td>${p ? fmt(r.updated_at) : ''}</td></tr>`; }).join('')}</table>
+      <p class="note">Gespeichert sind nur Crew-Namen. Welches Kind zu welcher Crew gehört, steht nur auf deiner Liste.</p>`;
+  }
+  $('go').onclick = load; $('reload').onclick = load;
+})();
+</script>
+</body>
+</html>

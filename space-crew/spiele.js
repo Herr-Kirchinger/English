@@ -486,6 +486,482 @@
     playSong(el, song, onEnd) { return playSong(el, song, { onEnd }); },
     stop: cleanup
   };
+
+  // =====================================================================
+  // Weitere Spiel-Bausteine (Mathe: Längen · Englisch: School Things)
+  // =====================================================================
+  const say = (w) => { try { if (window.SC_SPEAK) window.SC_SPEAK(w); } catch (e) { } };
+  const IMGP = w => `img/en-${w.replace(/ /g, '-')}.png`;
+  const SPK = '<svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M3 9.5v5c0 .6.4 1 1 1h3.2l4.1 3.6c.6.5 1.7.1 1.7-.8V5.7c0-.9-1.1-1.3-1.7-.8L7.2 8.5H4c-.6 0-1 .4-1 1z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 8.5c1 .9 1.6 2.1 1.6 3.5s-.6 2.6-1.6 3.5M18.6 5.8c1.7 1.6 2.7 3.8 2.7 6.2s-1 4.6-2.7 6.2"/></svg>';
+  const COL = { red: '#E53935', blue: '#1E88E5', yellow: '#FDD835', green: '#43A047', orange: '#FB8C00', pink: '#F06292', purple: '#8E24AA', brown: '#8D6E63' };
+  const cmTxt = v => v >= 100 ? `${v} cm = ${Math.floor(v / 100)},${String(v % 100).padStart(2, '0')} m` : `${v} cm`;
+  const pause = (ms, fn) => { const t = setTimeout(fn, ms); track(() => clearTimeout(t)); return t; };
+  function setSolve(fn) { window.__solve = fn; }
+
+  // ---- fallende Dinge (für catchx und catchword) ----
+  function rain(sky, cfg) {
+    let items = [], last = performance.now(), spawnT = 0.15, raf = 0, stopped = false;
+    function spawn() {
+      const it = cfg.pick(); if (!it) return;
+      const W = sky.clientWidth, w = cfg.w, h = cfg.h;
+      let x = 0;
+      for (let k = 0; k < 8; k++) { x = 6 + Math.random() * Math.max(10, W - w - 12); if (!items.some(i => !i.gone && i.y < h * 1.5 && Math.abs(i.x - x) < w * 1.05)) break; }
+      const el = document.createElement('button');
+      el.className = 'bub2 ' + (cfg.cls || ''); el.style.width = w + 'px'; el.style.height = h + 'px'; el.innerHTML = it.html;
+      Object.assign(it, { el, x, y: -h, vy: (cfg.v || 32) + Math.random() * 22, ph: Math.random() * 6.3, amp: 4 + Math.random() * 7 });
+      el.addEventListener('pointerdown', e => { e.preventDefault(); if (!it.gone && !stopped) cfg.tap(it); });
+      sky.appendChild(el); items.push(it);
+    }
+    function frame(t) {
+      const dt = Math.min(0.05, (t - last) / 1000); last = t;
+      if (!stopped) { spawnT -= dt; if (spawnT <= 0 && items.filter(i => !i.gone).length < (cfg.max || 5)) { spawn(); spawnT = 0.9 + Math.random() * 0.6; } }
+      const H = sky.clientHeight;
+      items.forEach(it => {
+        if (it.gone) return;
+        if (!stopped) { it.y += it.vy * dt; it.ph += dt * 1.5; }
+        it.el.style.transform = `translate(${it.x + Math.sin(it.ph) * it.amp}px,${it.y}px)`;
+        if (it.y > H + 4) { it.gone = true; it.el.remove(); }
+      });
+      items = items.filter(i => !i.gone || i.el.isConnected);
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame); track(() => cancelAnimationFrame(raf));
+    return {
+      live: () => items.filter(i => !i.gone),
+      take(it) { it.gone = true; it.el.classList.add('got'); setTimeout(() => it.el.remove(), 380); },
+      shake(it) { it.el.classList.remove('no'); void it.el.offsetWidth; it.el.classList.add('no'); },
+      stop() { stopped = true; items.forEach(i => { if (!i.gone) i.el.classList.add('fade'); }); }
+    };
+  }
+
+  // ---------- catchx: Längen fangen (Text-Bubbles) ----------
+  GAMES.catchx = {
+    html(step) {
+      return `<div class="phead"><div class="prompt">${esc(step.prompt)}</div>${step.hint ? `<div class="hint"><span>${esc(step.hint)}</span></div>` : ''}</div>
+        <div class="sky" id="sky"></div><div class="net" id="net">${'<div class="netslot wide"></div>'.repeat(step.need || 5)}</div>`;
+    },
+    wire(step, ctx) {
+      const sky = $('sky'), slots = [...document.querySelectorAll('#net .netslot')], need = step.need || 5;
+      const okI = step.items.filter(i => i.ok), noI = step.items.filter(i => !i.ok);
+      let got = 0, done = false;
+      const r = rain(sky, {
+        w: sky.clientWidth < 600 ? 108 : 124, h: 62, cls: 'txt',
+        pick() {
+          const liveOk = r ? r.live().filter(i => i.ok).length : 0;
+          const src = (liveOk === 0 ? Math.random() < 0.7 : Math.random() < 0.42) ? okI : noI;
+          const x = pick(src); return { ok: !!x.ok, t: x.t, tip: x.tip, html: `<b>${esc(x.t)}</b>` };
+        },
+        tap(it) {
+          if (done) return;
+          if (it.ok) {
+            r.take(it); sfx.pop(got * 2); slots[got].innerHTML = `<b>${esc(it.t)}</b>`; slots[got].classList.add('full'); got++;
+            if (got >= need) { done = true; r.stop(); sfx.ok(); ctx.mood(true); ctx.right(step.done || 'Super, alle Teile eingesammelt!', 1500); }
+            else ctx.say(got === need - 1 ? 'Nur noch eins!' : pick(['Passt!', 'Genau das brauche ich!', 'Piep! Richtig!', 'Klasse!']));
+          } else { r.shake(it); sfx.no(); ctx.wrong(it.tip || step.tip || 'Das passt nicht. Rechne in cm um!'); }
+        }
+      });
+      setSolve(async () => {
+        while (!done) { const it = r.live().find(i => i.ok); if (it) it.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await new Promise(s => setTimeout(s, 120)); }
+      });
+    }
+  };
+
+  // ---------- Zahlenfelder + Tastatur (für gauge) ----------
+  function padHTML(spec) {
+    let k = 0;
+    const f = esc(spec).replace(/\[\]/g, () => `<button class="nf" data-f="${k++}"></button>`);
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'];
+    return `<div class="nfrow">${f}</div><div class="npad">${keys.map(x => `<button class="nk" data-k="${x}">${x}</button>`).join('')}<button class="nk ok" data-k="ok">Fertig</button></div>`;
+  }
+  function wirePad(onCheck) {
+    const fs = [...document.querySelectorAll('.nf')]; let cur = 0;
+    const mark = () => fs.forEach((f, i) => f.classList.toggle('cur', i === cur));
+    fs.forEach((f, i) => f.onclick = () => { cur = i; mark(); }); mark();
+    document.querySelectorAll('.nk').forEach(b => b.onclick = () => {
+      const k = b.dataset.k, f = fs[cur];
+      if (k === 'ok') { onCheck(fs.map(x => x.textContent)); return; }
+      if (k === '⌫') f.textContent = f.textContent.slice(0, -1);
+      else if (f.textContent.length < 6) f.textContent += k;
+      sfx.tock();
+    });
+    return { set(vals) { vals.forEach((v, i) => fs[i].textContent = v); }, clear() { fs.forEach(f => f.textContent = ''); cur = 0; mark(); }, fields: fs };
+  }
+  const num = s => parseFloat(String(s).replace(',', '.'));
+
+  // ---------- gauge: Bauteil am Lineal messen (beginnt nicht immer bei 0) ----------
+  function gaugeSVG(start, end, L) {
+    const u = 5, W = L * 10 * u + 40, x0 = 20;
+    let s = `<svg class="gauge" viewBox="0 0 ${W} 104" preserveAspectRatio="xMidYMid meet">`;
+    const xa = x0 + start * u, xb = x0 + end * u;
+    s += `<line x1="${xa}" y1="16" x2="${xa}" y2="58" stroke="#E53935" stroke-width="1.2" stroke-dasharray="3 3"/><line x1="${xb}" y1="16" x2="${xb}" y2="58" stroke="#E53935" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+    s += `<rect x="${xa}" y="14" width="${xb - xa}" height="22" rx="3" fill="#9FB3C8" stroke="#3F5468" stroke-width="2"/>`;
+    s += `<rect x="${xa + 3}" y="17" width="${xb - xa - 6}" height="6" rx="2" fill="#C9D6E3"/>`;
+    for (let x = xa + 12; x < xb - 6; x += 26) s += `<circle cx="${x}" cy="29" r="2.4" fill="#3F5468"/>`;
+    s += `<rect x="${x0 - 12}" y="58" width="${L * 10 * u + 24}" height="44" rx="5" fill="#FFF3C4" stroke="#B8860B" stroke-width="1.6"/>`;
+    for (let m = 0; m <= L * 10; m++) {
+      const x = x0 + m * u, h = m % 10 === 0 ? 17 : (m % 5 === 0 ? 11 : 7);
+      s += `<line x1="${x}" y1="58" x2="${x}" y2="${58 + h}" stroke="#333" stroke-width="${m % 10 === 0 ? 1.4 : 0.8}"/>`;
+      if (m % 10 === 0) s += `<text x="${x}" y="93" font-size="13" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="600" fill="#333">${m / 10}</text>`;
+    }
+    s += `<text x="${x0 + L * 10 * u - 2}" y="101" font-size="9" text-anchor="end" fill="#666" font-family="sans-serif">cm</text></svg>`;
+    return s;
+  }
+  GAMES.gauge = {
+    html(step) {
+      return `<div class="prompt">${esc(step.prompt || 'Wie lang ist das Bauteil?')}</div>${gaugeSVG(step.start, step.end, step.L || 12)}
+        <div class="gwrap">${padHTML(step.task || '[] cm [] mm')}</div>`;
+    },
+    wire(step, ctx) {
+      const len = step.end - step.start, spec = step.task || '[] cm [] mm';
+      const ans = (spec.match(/\[\]/g).length === 2) ? [Math.floor(len / 10), len % 10] : [len];
+      let locked = false;
+      const pad = wirePad(vals => {
+        if (locked) return;
+        if (vals.some(v => v === '')) { ctx.say('Füll erst alle Felder aus.'); return; }
+        const v = vals.map(num);
+        if (v.every((x, i) => x === ans[i])) {
+          locked = true; sfx.ok(); ctx.mood(true);
+          document.querySelector('.gauge').classList.add('ok');
+          ctx.right(step.done || `Genau! Das Teil ist ${ans.length === 2 ? `${ans[0]} cm ${ans[1]} mm` : `${ans[0]} mm`} lang.`, 1400);
+        } else {
+          sfx.no();
+          const endR = ans.length === 2 ? [Math.floor(step.end / 10), step.end % 10] : [step.end];
+          if (step.start > 0 && v.every((x, i) => x === endR[i])) ctx.wrong(`Fast! Das Teil fängt nicht bei 0 an, sondern bei ${step.start % 10 ? `${Math.floor(step.start / 10)} cm ${step.start % 10} mm` : `${step.start / 10} cm`}. Zieh das ab!`);
+          else ctx.wrong(step.tip || 'Schau genau: Wo fängt das Teil an, wo hört es auf? Zähle die kleinen Striche.');
+        }
+      });
+      setSolve(async () => { pad.set(ans.map(String)); document.querySelector('.nk.ok').click(); });
+    }
+  };
+
+  // ---------- bins: in Kisten sortieren ----------
+  GAMES.bins = {
+    html(step) {
+      return `<div class="prompt">${esc(step.prompt)}</div>
+        <div class="bincur"><div class="bcard" id="bcard"></div><span class="bcnt" id="bcnt"></span></div>
+        <div class="bins">${step.bins.map((b, i) => `<button class="bin" data-b="${i}"><b>${esc(b)}</b><div class="bstack"></div></button>`).join('')}</div>`;
+    },
+    wire(step, ctx) {
+      const items = shuffle(step.items); let k = 0, locked = false;
+      const show = () => { $('bcard').textContent = items[k].t; $('bcard').classList.remove('pop'); void $('bcard').offsetWidth; $('bcard').classList.add('pop'); $('bcnt').textContent = `${k + 1} / ${items.length}`; };
+      show();
+      document.querySelectorAll('.bin').forEach(b => b.onclick = () => {
+        if (locked) return;
+        const it = items[k];
+        if (+b.dataset.b === it.b) {
+          sfx.pop(k); const s = document.createElement('span'); s.textContent = it.t; b.querySelector('.bstack').appendChild(s);
+          k++;
+          if (k >= items.length) { locked = true; $('bcard').textContent = '✓'; sfx.ok(); ctx.mood(true); ctx.right(step.done || 'Alles einsortiert! Das Lager ist aufgeräumt.', 1300); }
+          else { ctx.say(pick(['Richtig einsortiert!', 'Passt!', 'Piep! Gut gemacht.'])); show(); }
+        } else { sfx.no(); shake(b); ctx.wrong(it.tip || 'Rechne zuerst in cm um, dann vergleiche.'); }
+      });
+      setSolve(async () => { while (!locked) { document.querySelector(`.bin[data-b="${items[k].b}"]`).click(); await new Promise(s => setTimeout(s, 60)); } });
+    }
+  };
+
+  // ---------- pairs: zwei Teile = genau Ziel ----------
+  const PAIRC = ['#FFE082', '#B3E5FC', '#C8E6C9', '#F8BBD0', '#D1C4E9'];
+  GAMES.pairs = {
+    html(step) {
+      return `<div class="phead"><div class="prompt">${esc(step.prompt)}</div><div class="hint"><span>Ziel: genau ${esc(step.targetT)}</span></div></div>
+        <div class="pgrid">${shuffle(step.cards.map((c, i) => ({ c, i }))).map(x => `<button class="pcard" data-i="${x.i}">${esc(x.c.t)}</button>`).join('')}</div>`;
+    },
+    wire(step, ctx) {
+      let sel = null, found = 0, locked = false; const need = step.need || Math.floor(step.cards.length / 2);
+      const cards = [...document.querySelectorAll('.pcard')];
+      cards.forEach(b => b.onclick = () => {
+        if (locked || b.classList.contains('done')) return;
+        if (!sel) { sel = b; b.classList.add('sel'); sfx.tock(); return; }
+        if (sel === b) { b.classList.remove('sel'); sel = null; return; }
+        const a = step.cards[+sel.dataset.i], c = step.cards[+b.dataset.i], sum = a.v + c.v;
+        if (sum === step.target) {
+          const col = PAIRC[found % PAIRC.length];
+          [sel, b].forEach(x => { x.classList.remove('sel'); x.classList.add('done'); x.style.background = col; });
+          sel = null; found++; sfx.ok();
+          if (found >= need) { locked = true; ctx.mood(true); ctx.right(step.done || 'Alle Paare gefunden!', 1300); }
+          else ctx.say(`${a.t} + ${c.t} = ${step.targetT}. Super!`);
+        } else {
+          sfx.no(); shake(sel); shake(b); sel.classList.remove('sel'); sel = null;
+          ctx.wrong(`${a.t} + ${c.t} sind ${sum} cm – das ist nicht genau ${step.targetT}.`);
+        }
+      });
+      setSolve(async () => {
+        const left = () => cards.filter(x => !x.classList.contains('done'));
+        while (!locked) {
+          const L = left(); let done = false;
+          for (const x of L) for (const y of L) if (x !== y && !done && step.cards[+x.dataset.i].v + step.cards[+y.dataset.i].v === step.target) { x.click(); y.click(); done = true; }
+          if (!done) break; await new Promise(s => setTimeout(s, 60));
+        }
+      });
+    }
+  };
+
+  // ---------- detective: falsche Zeilen finden ----------
+  GAMES.detective = {
+    html(step) {
+      return `<div class="prompt">${esc(step.prompt)}</div>
+        <div class="drows">${step.rows.map((r, i) => `<button class="drow" data-i="${i}"><span class="dt">${esc(r.t)}</span><span class="dst">falsch!</span><span class="dfix"></span></button>`).join('')}</div>
+        <button class="big small" id="dchk">Prüfen</button>`;
+    },
+    wire(step, ctx) {
+      const rows = [...document.querySelectorAll('.drow')]; let locked = false;
+      rows.forEach(b => b.onclick = () => { if (locked) return; b.classList.toggle('x'); sfx.tock(); });
+      $('dchk').onclick = () => {
+        if (locked) return;
+        const falseMarked = rows.find(b => b.classList.contains('x') && step.rows[+b.dataset.i].ok);
+        const missed = rows.filter(b => !b.classList.contains('x') && !step.rows[+b.dataset.i].ok).length;
+        if (falseMarked) { sfx.no(); shake(falseMarked); ctx.wrong(`„${step.rows[+falseMarked.dataset.i].t}“ stimmt aber! Rechne nochmal nach.`); return; }
+        if (missed) { sfx.no(); ctx.wrong(missed === 1 ? 'Da ist noch 1 Fehler versteckt!' : `Da sind noch ${missed} Fehler versteckt!`); return; }
+        locked = true; sfx.ok(); ctx.mood(true);
+        rows.forEach(b => { const r = step.rows[+b.dataset.i]; if (!r.ok) b.querySelector('.dfix').textContent = '→ ' + r.fix; else b.classList.add('okrow'); });
+        ctx.right(step.done || 'Alle Fehler gefunden! Der Bauplan stimmt wieder.', 2200);
+      };
+      setSolve(async () => { rows.forEach(b => { if (!step.rows[+b.dataset.i].ok) b.click(); }); $('dchk').click(); });
+    }
+  };
+
+  // ---------- assemble: Stange genau lang bauen ----------
+  GAMES.assemble = {
+    html(step) {
+      return `<div class="phead"><div class="prompt">${esc(step.prompt)}</div><div class="hint"><span>Ziel: ${esc(step.targetT)}${step.count ? ` · genau ${step.count} Stücke` : ''}</span></div></div>
+        <div class="track"><div class="tbar" id="tbar"></div><div class="tgoal" id="tgoal"><span>${esc(step.targetT)}</span></div></div>
+        <div class="tsum" id="tsum">zusammen: 0 cm</div>
+        <div class="pieces">${step.pieces.map((p, i) => `<button class="piece" data-i="${i}">${esc(p.t)}</button>`).join('')}</div>
+        <button class="icon-btn dark" id="treset">↺ neu</button>`;
+    },
+    wire(step, ctx) {
+      const max = step.target * 1.25; let used = [], locked = false;
+      $('tgoal').style.left = (step.target / max * 100) + '%';
+      const cols = ['#90CAF9', '#FFCC80', '#A5D6A7', '#F48FB1', '#CE93D8', '#FFF59D'];
+      const sum = () => used.reduce((a, i) => a + step.pieces[i].v, 0);
+      const draw = () => {
+        $('tbar').innerHTML = used.map((i, k) => `<div class="seg" style="width:${Math.min(100, step.pieces[i].v / max * 100)}%;background:${cols[k % cols.length]}">${esc(step.pieces[i].t)}</div>`).join('');
+        document.querySelectorAll('.piece').forEach(b => b.classList.toggle('used', used.includes(+b.dataset.i)));
+        const s = sum(); $('tsum').textContent = 'zusammen: ' + cmTxt(s);
+      };
+      const evaluate = () => {
+        const s = sum(), n = used.length;
+        if (s === step.target && (!step.count || n === step.count)) {
+          locked = true; sfx.ok(); ctx.mood(true); $('tbar').classList.add('ok');
+          ctx.right(step.done || `Genau ${step.targetT}! Die Stange passt.`, 1500); return;
+        }
+        if (s > step.target) { sfx.no(); ctx.wrong(`Zu lang! ${s} cm sind ${s - step.target} cm zu viel. Tipp auf ein Stück, um es wieder wegzunehmen.`); return; }
+        if (s === step.target) { sfx.no(); ctx.wrong(`Die Länge stimmt – aber nimm genau ${step.count} Stücke!`); return; }
+        if (step.count && n >= step.count) { sfx.no(); ctx.wrong(`Das sind ${n} Stücke, aber es fehlen noch ${step.target - s} cm. Tausch ein Stück aus!`); return; }
+        ctx.say(`Noch ${step.target - s} cm bis zum Ziel.`);
+      };
+      document.querySelectorAll('.piece').forEach(b => b.onclick = () => {
+        if (locked) return; const i = +b.dataset.i;
+        if (used.includes(i)) used = used.filter(x => x !== i); else used.push(i);
+        sfx.tock(); draw(); if (used.length) evaluate();
+      });
+      $('treset').onclick = () => { if (locked) return; used = []; draw(); ctx.say('Neu anfangen!'); };
+      draw();
+      setSolve(async () => {
+        const P = step.pieces, n = P.length;
+        for (let m = 1; m < (1 << n); m++) {
+          const idx = [...Array(n).keys()].filter(i => m & (1 << i));
+          if (step.count && idx.length !== step.count) continue;
+          if (idx.reduce((a, i) => a + P[i].v, 0) === step.target) { used = []; draw(); for (const i of idx) document.querySelector(`.piece[data-i="${i}"]`).click(); return; }
+        }
+      });
+    }
+  };
+
+  // ---------- route: kürzesten Weg finden ----------
+  GAMES.route = {
+    html(step) {
+      return `<div class="prompt">${esc(step.prompt)}</div>
+        <div class="routes">${shuffle(step.routes.map((r, i) => ({ r, i }))).map(x => `<button class="route" data-i="${x.i}"><b class="rn">Weg ${esc(x.r.name)}</b>
+          <div class="rpath"><span class="st">${esc(step.from)}</span>${x.r.segs.map((s, k) => `<span class="sg">${esc(s)}</span><span class="st">${esc(x.r.stops[k] || step.to)}</span>`).join('')}</div></button>`).join('')}</div>`;
+    },
+    wire(step, ctx) {
+      let locked = false;
+      document.querySelectorAll('.route').forEach(b => b.onclick = () => {
+        if (locked) return; const r = step.routes[+b.dataset.i];
+        if (+b.dataset.i === step.answer) { locked = true; b.classList.add('right'); sfx.ok(); ctx.mood(true); ctx.right(step.done || `Richtig! Weg ${r.name} ist am kürzesten: ${r.total}.`, 1800); }
+        else { b.classList.add('wrong'); sfx.no(); ctx.wrong(`Weg ${r.name} ist ${r.total} lang. Gibt es einen kürzeren? Rechne alles in m um!`); setTimeout(() => b.classList.remove('wrong'), 900); }
+      });
+      setSolve(async () => document.querySelector(`.route[data-i="${step.answer}"]`).click());
+    }
+  };
+
+  // =================== Englisch ===================
+  const pic = (w, cls) => `<img class="${cls || 'ei'}" src="${IMGP(w)}" alt="" draggable="false">`;
+
+  // ---------- catchword: hören und fangen ----------
+  GAMES.catchword = {
+    html(step) {
+      return `<div class="phead"><div class="prompt">${esc(step.prompt || 'Listen and catch!')}</div><button class="icon-btn dark lsn" id="lsn">${SPK} Listen</button></div>
+        <div class="sky" id="sky"></div><div class="net" id="net">${step.targets.map(() => '<div class="netslot"></div>').join('')}</div>`;
+    },
+    wire(step, ctx) {
+      const sky = $('sky'), slots = [...document.querySelectorAll('#net .netslot')], T = step.targets, pool = step.pool;
+      let cur = 0, done = false;
+      const sayCur = () => say(T[cur]);
+      $('lsn').onclick = sayCur; pause(500, sayCur);
+      const r = rain(sky, {
+        w: sky.clientWidth < 600 ? 80 : 92, h: sky.clientWidth < 600 ? 80 : 92, cls: 'pic',
+        pick() {
+          const liveT = r ? r.live().filter(i => i.w === T[cur]).length : 0;
+          const w = (liveT === 0 ? Math.random() < 0.6 : Math.random() < 0.3) ? T[cur] : pick(pool.filter(x => x !== T[cur]));
+          return { w, html: pic(w) };
+        },
+        tap(it) {
+          if (done) return;
+          if (it.w === T[cur]) {
+            r.take(it); sfx.pop(cur * 3); slots[cur].innerHTML = pic(it.w); slots[cur].classList.add('full'); cur++;
+            if (cur >= T.length) { done = true; r.stop(); sfx.ok(); ctx.mood(true); ctx.right(step.done || 'Great! You caught them all!', 1500); }
+            else { ctx.say(pick(['Yes!', 'Great!', 'Super!']) + ' Next one – listen!'); pause(700, sayCur); }
+          } else { r.shake(it); sfx.no(); say(it.w); ctx.wrong(`Oops! That's the ${it.w}. Listen again!`); pause(1300, sayCur); }
+        }
+      });
+      setSolve(async () => {
+        while (!done) { const it = r.live().find(i => i.w === T[cur]); if (it) it.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await new Promise(s => setTimeout(s, 120)); }
+      });
+    }
+  };
+
+  // ---------- missing: Was fehlt? ----------
+  GAMES.missing = {
+    html(step) {
+      return `<div class="prompt" id="mprompt">Look carefully!</div>
+        <div class="mgrid" id="mgrid">${step.items.map(w => `<div class="mi2" data-w="${w}">${pic(w)}</div>`).join('')}</div>
+        <div class="mbot" id="mbot"><button class="big small" id="mready">I'm ready!</button></div>`;
+    },
+    wire(step, ctx) {
+      let locked = false;
+      const opts = shuffle([step.missing, ...shuffle(step.extra).slice(0, 3)]);
+      const go = () => {
+        $('mready').disabled = true; $('mprompt').textContent = 'Close your eyes …';
+        $('mgrid').classList.add('cover'); $('mgrid').innerHTML = `<img class="robo" src="img/figur-roboter.png" alt="">`;
+        pause(1600, () => {
+          const rest = shuffle(step.items.filter(w => w !== step.missing));
+          $('mgrid').classList.remove('cover');
+          $('mgrid').innerHTML = rest.map(w => `<div class="mi2">${pic(w)}</div>`).join('') + '<div class="mi2 gone">?</div>';
+          $('mprompt').textContent = "What's missing?";
+          $('mbot').innerHTML = `<div class="mopts">${opts.map(w => `<button class="opt mopt" data-w="${w}">${pic(w)}</button>`).join('')}</div>`;
+          document.querySelectorAll('.mopt').forEach(b => b.onclick = () => {
+            if (locked) return;
+            if (b.dataset.w === step.missing) { locked = true; b.classList.add('right'); sfx.ok(); say(step.missing); ctx.mood(true); ctx.right(`Yes! The ${step.missing}!`, 1600); }
+            else { b.classList.add('wrong'); sfx.no(); say(b.dataset.w); ctx.wrong(`No – the ${b.dataset.w} was not there. Try again!`); setTimeout(() => b.classList.remove('wrong'), 900); }
+          });
+        });
+      };
+      $('mready').onclick = go;
+      setSolve(async () => { go(); await new Promise(s => setTimeout(s, 1900)); document.querySelector(`.mopt[data-w="${step.missing}"]`).click(); });
+    }
+  };
+
+  // ---------- paint: Read and colour ----------
+  GAMES.paint = {
+    html(step) {
+      return `<div class="sent"><button class="spk2" id="sspk">${SPK}</button><span id="stxt"></span><span class="scnt" id="scnt"></span></div>
+        <div class="pitems">${step.items.map(w => `<button class="pitem" data-w="${w}"><span class="blob"></span>${pic(w)}</button>`).join('')}</div>
+        <div class="pots">${Object.keys(COL).map(c => `<button class="pot" data-c="${c}" style="--c:${COL[c]}" aria-label="${c}"></button>`).join('')}</div>`;
+    },
+    wire(step, ctx) {
+      let k = 0, colr = null, locked = false;
+      const S = step.sentences;
+      const show = () => { $('stxt').textContent = S[k].s; $('scnt').textContent = `${k + 1} / ${S.length}`; };
+      show(); $('sspk').onclick = () => say(S[k].s);
+      document.querySelectorAll('.pot').forEach(p => p.onclick = () => { if (locked) return; colr = p.dataset.c; document.querySelectorAll('.pot').forEach(x => x.classList.toggle('on', x === p)); sfx.tock(); });
+      document.querySelectorAll('.pitem').forEach(b => b.onclick = () => {
+        if (locked) return;
+        if (!colr) { ctx.say('First tap a colour!'); return; }
+        const cur = S[k];
+        if (b.dataset.w === cur.w && colr === cur.c) {
+          b.querySelector('.blob').style.background = COL[colr]; b.classList.add('done'); sfx.ok(); k++;
+          if (k >= S.length) { locked = true; ctx.mood(true); ctx.right('Wow, so colourful! Well done!', 1400); }
+          else { ctx.say(pick(['Yes!', 'Great!', 'Super!'])); show(); }
+        } else {
+          sfx.no(); shake(b);
+          ctx.wrong(b.dataset.w !== cur.w ? 'Read again: which thing?' : 'Read again: which colour?');
+        }
+      });
+      setSolve(async () => { while (!locked) { const c = S[k]; document.querySelector(`.pot[data-c="${c.c}"]`).click(); document.querySelector(`.pitem[data-w="${c.w}"]`).click(); await new Promise(s => setTimeout(s, 60)); } });
+    }
+  };
+
+  // ---------- sentence: Sätze bauen ----------
+  GAMES.sentence = {
+    html(step) {
+      const words = ['This', 'is', 'my', step.w + '.', "It's", step.c + '.'];
+      const tiles = shuffle([...words, ...(step.extra || [])]);
+      return `<div class="prompt">${esc(step.prompt || 'Make the sentences.')}</div>
+        <div class="swrap"><div class="spic"><span class="blob" style="background:${COL[step.c]}"></span>${pic(step.w)}</div>
+          <div class="slines"><div class="sline">${words.slice(0, 4).map(() => '<span class="sslot"></span>').join('')}</div><div class="sline">${words.slice(4).map(() => '<span class="sslot"></span>').join('')}</div></div></div>
+        <div class="stiles">${tiles.map(t => `<button class="stile">${esc(t)}</button>`).join('')}</div>`;
+    },
+    wire(step, ctx) {
+      const words = ['This', 'is', 'my', step.w + '.', "It's", step.c + '.'], slots = [...document.querySelectorAll('.sslot')];
+      let pos = 0, locked = false;
+      document.querySelectorAll('.stile').forEach(b => b.onclick = () => {
+        if (locked || b.classList.contains('used')) return;
+        if (b.textContent === words[pos]) {
+          b.classList.add('used'); slots[pos].textContent = b.textContent; slots[pos].classList.add('ok'); pos++; sfx.tock();
+          if (pos === 4) say(`This is my ${step.w}.`);
+          if (pos === words.length) { locked = true; sfx.ok(); ctx.mood(true); pause(1200, () => say(`It's ${step.c}.`)); ctx.right('Great sentences!', 2600); }
+        } else {
+          sfx.no(); shake(b);
+          ctx.wrong(pos === 0 ? 'Start with: This …' : pos === 4 ? "Now the colour sentence: It's …" : 'Look at the picture. Which word comes next?');
+        }
+      });
+      setSolve(async () => { for (const w of words) { const b = [...document.querySelectorAll('.stile')].find(x => x.textContent === w && !x.classList.contains('used')); b.click(); } });
+    }
+  };
+
+  // ---------- hearpick: Satz hören, Bild finden ----------
+  GAMES.hearpick = {
+    html(step) {
+      return `<div class="phead"><div class="prompt">${esc(step.prompt || 'Listen. Which one is it?')}</div><button class="speakbig" id="hspk">${SPK}</button></div>
+        <div class="hopts">${shuffle(step.options.map((o, i) => ({ o, i }))).map(x => `<button class="opt hopt" data-i="${x.i}"><span class="blob" style="background:${COL[x.o.c]}"></span>${pic(x.o.w)}</button>`).join('')}</div>`;
+    },
+    wire(step, ctx) {
+      const a = step.options[0], text = `This is my ${a.w}. It's ${a.c}.`; let locked = false;
+      $('hspk').onclick = () => say(text); pause(500, () => say(text));
+      document.querySelectorAll('.hopt').forEach(b => b.onclick = () => {
+        if (locked) return;
+        if (+b.dataset.i === 0) { locked = true; b.classList.add('right'); sfx.ok(); ctx.mood(true); ctx.right(`Yes! ${text}`, 1700); }
+        else { b.classList.add('wrong'); sfx.no(); ctx.wrong('Listen again: which thing – and which colour?'); setTimeout(() => b.classList.remove('wrong'), 900); pause(900, () => say(text)); }
+      });
+      setSolve(async () => document.querySelector('.hopt[data-i="0"]').click());
+    }
+  };
+
+  // ---------- showtell: eigene Sätze (Finale) ----------
+  GAMES.showtell = {
+    html(step) {
+      return `<div class="prompt">${esc(step.prompt || 'Show and tell!')}</div>
+        <div class="stbox"><div class="stsel"><div class="pitems small">${step.items.map(w => `<button class="pitem" data-w="${w}"><span class="blob"></span>${pic(w)}</button>`).join('')}</div>
+        <div class="pots">${Object.keys(COL).map(c => `<button class="pot" data-c="${c}" style="--c:${COL[c]}" aria-label="${c}"></button>`).join('')}</div></div>
+        <div class="stlist" id="stlist">${'<div class="stline"></div>'.repeat(step.need || 3)}</div></div>`;
+    },
+    wire(step, ctx) {
+      const need = step.need || 3, lines = [...document.querySelectorAll('.stline')];
+      let w = null, done = [], locked = false;
+      document.querySelectorAll('.pitem').forEach(b => b.onclick = () => {
+        if (locked || b.classList.contains('done')) return;
+        w = b.dataset.w; document.querySelectorAll('.pitem').forEach(x => x.classList.toggle('sel', x === b)); say(w);
+        ctx.say('Now tap a colour!');
+      });
+      document.querySelectorAll('.pot').forEach(p => p.onclick = () => {
+        if (locked) return;
+        if (!w) { ctx.say('First tap one of your things!'); return; }
+        const c = p.dataset.c, b = document.querySelector(`.pitem[data-w="${w}"]`);
+        b.querySelector('.blob').style.background = COL[c]; b.classList.remove('sel'); b.classList.add('done');
+        const s = `This is my ${w}. It's ${c}.`;
+        lines[done.length].innerHTML = `${pic(w, 'ei mini')}<span>${esc(s)}</span>`; lines[done.length].classList.add('full');
+        done.push({ w, c }); w = null; say(s); sfx.ok();
+        if (done.length >= need) {
+          locked = true; if (ctx.state) { ctx.state.show = done; ctx.save(); }
+          ctx.mood(true); ctx.right('Wow! Now I can talk like an Earth kid. Thank you!', 3800);
+        } else ctx.say(pick(['Super!', 'Great!', 'Cool!']) + ' Next thing!');
+      });
+      setSolve(async () => { for (let k = 0; k < need; k++) { document.querySelector(`.pitem:not(.done)`).click(); document.querySelectorAll('.pot')[k].click(); } });
+    }
+  };
+
   window.SC_GAMES = GAMES;
 
   // ---------- Aussehen ----------
@@ -596,6 +1072,86 @@
 .fin .songwrap{background:#fff;border-radius:24px;padding:16px;box-shadow:0 8px 0 #0004;width:auto}
 .planet .lockb{background:#5d5880}
 .mission.game .task{gap:1.8vh;padding:2vh 2.2vw}
+.storybtns{display:flex;gap:14px;align-items:center}
+.bub2{position:absolute;left:0;top:0;background:#fff;box-shadow:0 0 0 4px #ffe07a66,0 0 22px #ffe07a55;display:grid;place-items:center;will-change:transform;transition:background .2s,box-shadow .2s,opacity .35s;color:#2b2140}
+.bub2.txt{border-radius:20px;font-size:clamp(18px,2.3vw,22px);white-space:nowrap}
+.bub2.pic{border-radius:50%}.bub2.pic img{width:80%;height:80%;object-fit:contain;pointer-events:none}
+.bub2.no{background:#ffe3e4;box-shadow:0 0 0 5px var(--bad);animation:bubno .45s}
+.bub2.got{background:#e1f7e8;box-shadow:0 0 0 6px var(--ok);opacity:0;transition:opacity .38s}
+.bub2.fade{opacity:0}
+.netslot.wide{width:clamp(84px,11vw,112px)}.netslot b{font-size:16px}
+.netslot img{width:80%;height:80%;object-fit:contain}
+.gauge{width:min(760px,100%);height:auto;transition:filter .3s}.gauge.ok{filter:drop-shadow(0 0 10px #7ef0a0)}
+.gwrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.nfrow{display:flex;align-items:center;gap:10px;font-size:clamp(22px,3vw,30px);font-weight:600}
+.nf{min-width:76px;height:56px;border-radius:14px;border:3px solid #d6cff0;background:#fff;font-size:28px;font-weight:700;color:#2b2140}
+.nf.cur{border-color:#e8a800;box-shadow:0 0 0 4px #ffe07a88}
+.npad{display:grid;grid-template-columns:repeat(13,auto);gap:6px}
+.nk{width:48px;height:48px;border-radius:12px;background:#f3f0ff;border:2px solid #e2dcf6;font-size:22px;font-weight:700;box-shadow:0 3px 0 #0002}
+.nk.ok{width:auto;padding:0 16px;background:linear-gradient(#ffd24d,#f5a50b);border-color:#d08a00;font-size:19px}
+.bincur{display:flex;align-items:center;gap:16px}
+.bcard{min-width:200px;padding:14px 26px;border-radius:20px;background:#fff;border:3px solid #2b2140;font-size:clamp(28px,4vw,40px);font-weight:700;text-align:center;box-shadow:0 6px 0 #0002}
+.bcard.pop{animation:popin .3s}.bcnt{font-size:16px;color:#7a6f9e;font-weight:600}
+.bins{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%}
+.bin{min-height:150px;border-radius:18px;border:3px solid #8d7a52;background:repeating-linear-gradient(0deg,#f3dfb3 0 18px,#ead1a0 18px 20px);display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 8px;box-shadow:0 5px 0 #0002}
+.bin b{font-size:clamp(16px,2vw,20px);background:#fff;border-radius:10px;padding:2px 10px}
+.bstack{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}.bstack span{background:#fff;border-radius:8px;padding:1px 7px;font-size:14px;font-weight:600;animation:popin .3s}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:100%}
+.pcard{height:clamp(62px,9vh,84px);border-radius:16px;border:3px solid #d6cff0;background:#fff;font-size:clamp(20px,2.6vw,26px);font-weight:700;box-shadow:0 5px 0 #0002;transition:all .2s}
+.pcard.sel{border-color:#e8a800;box-shadow:0 0 0 4px #ffe07a,0 5px 0 #0002;transform:translateY(-3px)}
+.pcard.done{border-color:#2b2140;transform:scale(.96)}
+.drows{display:flex;flex-direction:column;gap:8px;width:min(640px,100%)}
+.drow{display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:14px;border:3px solid #e2dcf6;background:#fff;font-size:clamp(18px,2.3vw,23px);font-weight:600;text-align:left}
+.drow .dt{flex:1}.drow .dst{opacity:0;color:#fff;background:var(--bad);border-radius:8px;padding:1px 8px;font-size:14px;transform:rotate(-6deg)}
+.drow.x{border-color:var(--bad);background:#fff1f1}.drow.x .dst{opacity:1}.drow.x .dt{text-decoration:line-through;text-decoration-color:#e5737388}
+.drow .dfix{color:#1d8a4a;font-weight:700}.drow.okrow{border-color:#a8e0bb}
+.track{position:relative;width:100%;height:58px;border-radius:12px;background:repeating-linear-gradient(90deg,#f3f0ff 0 calc(10% - 2px),#e2dcf6 calc(10% - 2px) 10%);border:3px solid #d6cff0;overflow:visible}
+.tbar{position:absolute;left:0;top:6px;bottom:6px;display:flex;right:0}
+.tbar .seg{height:100%;display:grid;place-items:center;font-size:14px;font-weight:700;border-right:2px solid #fff;border-radius:6px;animation:popin .25s;white-space:nowrap;overflow:hidden}
+.tbar.ok .seg{box-shadow:0 0 12px #7ef0a0}
+.tgoal{position:absolute;top:-10px;bottom:-10px;width:0;border-left:3px dashed #E53935}
+.tgoal span{position:absolute;top:-24px;left:-30px;width:60px;text-align:center;font-size:14px;font-weight:700;color:#E53935}
+.tsum{font-size:20px;font-weight:700}
+.pieces{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.piece{padding:10px 18px;border-radius:14px;border:3px solid #9FB3C8;background:#eef3f8;font-size:clamp(18px,2.3vw,22px);font-weight:700;box-shadow:0 4px 0 #0002}
+.piece.used{opacity:.35;transform:scale(.94)}
+.routes{display:flex;flex-direction:column;gap:12px;width:min(760px,100%)}
+.route{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:18px;border:3px solid #e2dcf6;background:#fff;box-shadow:0 5px 0 #0002}
+.route .rn{font-size:20px;min-width:70px}.rpath{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:17px}
+.rpath .st{background:#2b2140;color:#fff;border-radius:99px;padding:2px 10px;font-weight:600}.rpath .sg{border-bottom:3px dotted #7a6f9e;padding:0 4px;font-weight:700}
+.route.right{border-color:var(--ok);background:#ecfaf0}.route.wrong{border-color:var(--bad);animation:bubno .45s}
+.lsn{display:flex;align-items:center;gap:6px}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;min-height:220px;width:min(520px,100%);place-items:center}
+.mgrid.cover{display:grid;place-items:center;grid-template-columns:1fr}.robo{height:190px;animation:popin .4s}
+.mi2{width:clamp(96px,13vw,128px);height:clamp(96px,13vw,128px);border-radius:18px;background:#fff;border:3px solid #e2dcf6;display:grid;place-items:center;animation:popin .3s}
+.mi2 img{width:82%;height:82%;object-fit:contain}.mi2.gone{border-style:dashed;font-size:40px;color:#b9b0dd;font-weight:700}
+.mopts{display:flex;gap:12px}.mopt{width:clamp(92px,12vw,118px);height:clamp(92px,12vw,118px);padding:6px}.mopt img{width:100%;height:100%;object-fit:contain}
+.sent{display:flex;align-items:center;gap:12px;background:#fff8dc;border:2px solid #f5d77a;border-radius:16px;padding:6px 16px 6px 8px;font-size:clamp(22px,3vw,30px);font-weight:700}
+.spk2{width:44px;height:44px;border-radius:50%;background:#e8a800;color:#fff;display:grid;place-items:center}.scnt{font-size:14px;color:#7a6f9e}
+.pitems{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:100%}
+.pitems.small{grid-template-columns:repeat(5,1fr)}
+.pitem{position:relative;aspect-ratio:1;border-radius:18px;background:#fff;border:3px solid #e2dcf6;display:grid;place-items:center;max-height:118px}
+.pitem img{position:relative;width:76%;height:76%;object-fit:contain}
+.pitem .blob,.spic .blob,.hopt .blob{position:absolute;inset:14%;border-radius:50%;background:transparent;transition:background .3s}
+.pitem.done{border-color:#2b2140}.pitem.sel{border-color:#e8a800;box-shadow:0 0 0 4px #ffe07a}
+.pots{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.pot{width:50px;height:50px;border-radius:50% 50% 46% 46%;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 2px #2b214033,0 4px 0 #0003}
+.pot.on{transform:translateY(-6px) scale(1.12);box-shadow:0 0 0 4px #2b2140,0 6px 0 #0003}
+.swrap{display:flex;align-items:center;gap:22px}
+.spic{position:relative;width:120px;height:120px;display:grid;place-items:center}.spic img{position:relative;width:84%;height:84%;object-fit:contain}
+.slines{display:flex;flex-direction:column;gap:10px}.sline{display:flex;gap:8px}
+.sslot{min-width:84px;height:50px;border-bottom:3px solid #b9b0dd;display:grid;place-items:center;font-size:clamp(20px,2.6vw,26px);font-weight:700}
+.sslot.ok{color:#1d8a4a;border-color:var(--ok);animation:popin .25s}
+.stiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.stile{padding:10px 18px;border-radius:14px;background:#fff;border:3px solid #d6cff0;font-size:clamp(20px,2.6vw,25px);font-weight:700;box-shadow:0 4px 0 #0002}.stile.used{visibility:hidden}
+.hopts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;width:100%}
+.hopt{position:relative;aspect-ratio:1;max-height:150px;display:grid;place-items:center;background:#fff}.hopt img{position:relative;width:74%;height:74%;object-fit:contain}
+.stbox{display:flex;flex-direction:column;gap:12px;width:100%}.stsel{display:flex;flex-direction:column;gap:10px}
+.pitems.small .pitem{aspect-ratio:auto;height:80px;max-height:80px}.pitems.small .pitem img{height:62px;width:auto;max-width:80%}
+.stlist{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stline{min-height:56px;border:3px dashed #d6cff0;border-radius:14px;display:flex;align-items:center;gap:6px;padding:4px 8px;font-size:15px;font-weight:600;line-height:1.2}
+.stline.full{border-style:solid;border-color:var(--ok);background:#ecfaf0;animation:popin .3s}.ei.mini{width:46px;height:46px;object-fit:contain}
+
 .mission.game .stage{display:none}
 .mission.game .prompt{font-size:clamp(22px,3vw,32px)}
 .mission.game .bubble{font-size:clamp(18px,2.1vw,23px);margin-bottom:14px;padding:8px 18px 10px}

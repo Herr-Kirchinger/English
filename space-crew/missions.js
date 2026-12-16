@@ -18,631 +18,58 @@
    studio: true = nach der Mission gibt es das Lied-Studio (eigenes Lied anhören und ändern) */
 window.MISSIONS = {
   english: {
-   "locked": true,
-   "id": "en-school-things-blip",
-   "lang": "en",
-   "title": "Blip's schoolbag",
-   "bonus": 10,
-   "visual": "tasche",
-   "intro": "Hello! I'm Blip. Tomorrow is my first day at Space School. But oh no – the space wind took my school things! Please help me find them.",
-   "finale": "Yippee! My schoolbag is full!",
-   "outro": "Thank you, space friend! Now I am ready for Space School. You are an English star!",
-   "steps": [
-    {
-     "type": "listen",
-     "word": "pencil",
-     "options": [
-      {
-       "img": "img/en-pencil.png"
-      },
-      {
-       "img": "img/en-ruler.png"
-      },
-      {
-       "img": "img/en-sharpener.png"
-      },
-      {
-       "img": "img/en-rubber.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Listen again and look carefully.",
-     "stage": "Part 1 · Listen and find",
-     "stageIntro": "Part 1: Listen! Which one is it? Tap the picture."
-    },
-    {
-     "type": "listen",
-     "word": "ruler",
-     "options": [
-      {
-       "img": "img/en-ruler.png"
-      },
-      {
-       "img": "img/en-glue-stick.png"
-      },
-      {
-       "img": "img/en-pencil-case.png"
-      },
-      {
-       "img": "img/en-scissors.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Listen again and look carefully."
-    },
-    {
-     "type": "listen",
-     "word": "scissors",
-     "options": [
-      {
-       "img": "img/en-scissors.png"
-      },
-      {
-       "img": "img/en-sharpener.png"
-      },
-      {
-       "img": "img/en-pencil-case.png"
-      },
-      {
-       "img": "img/en-schoolbag.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Listen again and look carefully."
-    },
-    {
-     "type": "listen",
-     "word": "book",
-     "options": [
-      {
-       "img": "img/en-book.png"
-      },
-      {
-       "img": "img/en-glue-stick.png"
-      },
-      {
-       "img": "img/en-schoolbag.png"
-      },
-      {
-       "img": "img/en-pencil.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Listen again and look carefully."
-    },
-    {
-     "type": "listen",
-     "word": "rubber",
-     "options": [
-      {
-       "img": "img/en-rubber.png"
-      },
-      {
-       "img": "img/en-schoolbag.png"
-      },
-      {
-       "img": "img/en-ruler.png"
-      },
-      {
-       "img": "img/en-sharpener.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Listen again and look carefully."
-    },
-    {
-     "type": "listen",
-     "word": "schoolbag",
-     "options": [
-      {
-       "img": "img/en-schoolbag.png"
-      },
-      {
-       "img": "img/en-rubber.png"
-      },
-      {
-       "img": "img/en-pencil.png"
-      },
-      {
-       "img": "img/en-sharpener.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Listen again and look carefully."
-    },
-    {
-     "type": "choose",
-     "prompt": "sharpener",
-     "options": [
-      {
-       "img": "img/en-sharpener.png"
-      },
-      {
-       "img": "img/en-ruler.png"
-      },
-      {
-       "img": "img/en-scissors.png"
-      },
-      {
-       "img": "img/en-book.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Read the word again. Which picture is it?",
-     "stage": "Part 2 · Read and find",
-     "stageIntro": "Great! Now read the word. Find my thing!"
-    },
-    {
-     "type": "choose",
-     "prompt": "glue stick",
-     "options": [
-      {
-       "img": "img/en-glue-stick.png"
-      },
-      {
-       "img": "img/en-pencil-case.png"
-      },
-      {
-       "img": "img/en-ruler.png"
-      },
-      {
-       "img": "img/en-pen.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Read the word again. Which picture is it?"
-    },
-    {
-     "type": "choose",
-     "prompt": "pen",
-     "options": [
-      {
-       "img": "img/en-pen.png"
-      },
-      {
-       "img": "img/en-book.png"
-      },
-      {
-       "img": "img/en-pencil-case.png"
-      },
-      {
-       "img": "img/en-scissors.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Read the word again. Which picture is it?"
-    },
-    {
-     "type": "choose",
-     "prompt": "pencil case",
-     "options": [
-      {
-       "img": "img/en-pencil-case.png"
-      },
-      {
-       "img": "img/en-book.png"
-      },
-      {
-       "img": "img/en-schoolbag.png"
-      },
-      {
-       "img": "img/en-pen.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Read the word again. Which picture is it?"
-    },
-    {
-     "type": "choose",
-     "prompt": "ruler",
-     "options": [
-      {
-       "img": "img/en-ruler.png"
-      },
-      {
-       "img": "img/en-sharpener.png"
-      },
-      {
-       "img": "img/en-rubber.png"
-      },
-      {
-       "img": "img/en-book.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Read the word again. Which picture is it?"
-    },
-    {
-     "type": "choose",
-     "prompt": "pencil",
-     "options": [
-      {
-       "img": "img/en-pencil.png"
-      },
-      {
-       "img": "img/en-sharpener.png"
-      },
-      {
-       "img": "img/en-pen.png"
-      },
-      {
-       "img": "img/en-rubber.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Read the word again. Which picture is it?"
-    },
-    {
-     "type": "choose",
-     "prompt": "What colour is it?",
-     "img": "img/en-sharpener.png",
-     "options": [
-      {
-       "text": "red",
-       "color": "#ef5350"
-      },
-      {
-       "text": "blue",
-       "color": "#42a5f5"
-      },
-      {
-       "text": "green",
-       "color": "#66bb6a"
-      },
-      {
-       "text": "yellow",
-       "color": "#ffd54f"
-      }
-     ],
-     "answer": 0,
-     "tip": "Look at the picture again. What colour is it?",
-     "stage": "Part 3 · What colour is it?",
-     "stageIntro": "My things have lovely colours. What colour is it?"
-    },
-    {
-     "type": "choose",
-     "prompt": "What colour is it?",
-     "img": "img/en-book.png",
-     "options": [
-      {
-       "text": "green",
-       "color": "#66bb6a"
-      },
-      {
-       "text": "red",
-       "color": "#ef5350"
-      },
-      {
-       "text": "pink",
-       "color": "#f48fb1"
-      },
-      {
-       "text": "blue",
-       "color": "#42a5f5"
-      }
-     ],
-     "answer": 0,
-     "tip": "Look at the picture again. What colour is it?"
-    },
-    {
-     "type": "choose",
-     "prompt": "What colour is it?",
-     "img": "img/en-glue-stick.png",
-     "options": [
-      {
-       "text": "yellow",
-       "color": "#ffd54f"
-      },
-      {
-       "text": "orange",
-       "color": "#ffa726"
-      },
-      {
-       "text": "green",
-       "color": "#66bb6a"
-      },
-      {
-       "text": "blue",
-       "color": "#42a5f5"
-      }
-     ],
-     "answer": 0,
-     "tip": "Look at the picture again. What colour is it?"
-    },
-    {
-     "type": "choose",
-     "prompt": "What colour is it?",
-     "img": "img/en-pencil-case.png",
-     "options": [
-      {
-       "text": "blue",
-       "color": "#42a5f5"
-      },
-      {
-       "text": "red",
-       "color": "#ef5350"
-      },
-      {
-       "text": "yellow",
-       "color": "#ffd54f"
-      },
-      {
-       "text": "pink",
-       "color": "#f48fb1"
-      }
-     ],
-     "answer": 0,
-     "tip": "Look at the picture again. What colour is it?"
-    },
-    {
-     "type": "choose",
-     "prompt": "What colour is it?",
-     "img": "img/en-scissors.png",
-     "options": [
-      {
-       "text": "red",
-       "color": "#ef5350"
-      },
-      {
-       "text": "green",
-       "color": "#66bb6a"
-      },
-      {
-       "text": "blue",
-       "color": "#42a5f5"
-      },
-      {
-       "text": "yellow",
-       "color": "#ffd54f"
-      }
-     ],
-     "answer": 0,
-     "tip": "Look at the picture again. What colour is it?"
-    },
-    {
-     "type": "spell",
-     "word": "pen",
-     "img": "img/en-pen.png",
-     "prompt": "Spell it.",
-     "tip": "Which letter comes next? Tap Listen.",
-     "stage": "Part 4 · Spell it",
-     "stageIntro": "I need name labels for my things. Spell the words!"
-    },
-    {
-     "type": "spell",
-     "word": "book",
-     "img": "img/en-book.png",
-     "prompt": "Spell it.",
-     "tip": "Which letter comes next? Tap Listen."
-    },
-    {
-     "type": "spell",
-     "word": "ruler",
-     "img": "img/en-ruler.png",
-     "prompt": "Spell it.",
-     "tip": "Which letter comes next? Tap Listen."
-    },
-    {
-     "type": "spell",
-     "word": "pencil",
-     "img": "img/en-pencil.png",
-     "prompt": "Spell it.",
-     "tip": "Which letter comes next? Tap Listen."
-    },
-    {
-     "type": "spell",
-     "word": "rubber",
-     "img": "img/en-rubber.png",
-     "prompt": "Spell it.",
-     "tip": "Which letter comes next? Tap Listen."
-    },
-    {
-     "type": "spell",
-     "word": "scissors",
-     "img": "img/en-scissors.png",
-     "prompt": "Spell it.",
-     "tip": "Which letter comes next? Tap Listen."
-    },
-    {
-     "type": "order",
-     "lang": "en",
-     "prompt": "Make the sentence. Tap the words.",
-     "img": "img/en-pencil.png",
-     "items": [
-      "pencil.",
-      "This",
-      "is",
-      "my"
-     ],
-     "order": [
-      1,
-      2,
-      3,
-      0
-     ],
-     "tip": "Start with the big letter. The full stop comes last.",
-     "stage": "Part 5 · Say it like Blip",
-     "stageIntro": "Now we make sentences. Tap the words in the right order."
-    },
-    {
-     "type": "order",
-     "lang": "en",
-     "prompt": "Make the sentence. Tap the words.",
-     "img": "img/en-book.png",
-     "items": [
-      "is",
-      "my",
-      "This",
-      "book."
-     ],
-     "order": [
-      2,
-      0,
-      1,
-      3
-     ],
-     "tip": "Start with the big letter. The full stop comes last."
-    },
-    {
-     "type": "order",
-     "lang": "en",
-     "prompt": "Make the sentence. Tap the words.",
-     "img": "img/en-ruler.png",
-     "items": [
-      "The",
-      "ruler",
-      "blue.",
-      "is"
-     ],
-     "order": [
-      0,
-      1,
-      3,
-      2
-     ],
-     "tip": "Start with the big letter. The full stop comes last."
-    },
-    {
-     "type": "order",
-     "lang": "en",
-     "prompt": "Make the sentence. Tap the words.",
-     "img": "img/en-sharpener.png",
-     "items": [
-      "The",
-      "is",
-      "red.",
-      "sharpener"
-     ],
-     "order": [
-      0,
-      3,
-      1,
-      2
-     ],
-     "tip": "Start with the big letter. The full stop comes last."
-    },
-    {
-     "type": "order",
-     "lang": "en",
-     "prompt": "Make the sentence. Tap the words.",
-     "img": "img/en-schoolbag.png",
-     "items": [
-      "schoolbag.",
-      "my",
-      "is",
-      "This"
-     ],
-     "order": [
-      3,
-      2,
-      1,
-      0
-     ],
-     "tip": "Start with the big letter. The full stop comes last."
-    },
-    {
-     "type": "listen",
-     "word": "glue stick",
-     "options": [
-      {
-       "img": "img/en-glue-stick.png"
-      },
-      {
-       "img": "img/en-ruler.png"
-      },
-      {
-       "img": "img/en-scissors.png"
-      },
-      {
-       "img": "img/en-book.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Listen again and look carefully.",
-     "stage": "Part 6 · Pack the bag!",
-     "stageIntro": "Last part! Listen and pack my schoolbag – quick, quick!"
-    },
-    {
-     "type": "listen",
-     "word": "pencil case",
-     "options": [
-      {
-       "img": "img/en-pencil-case.png"
-      },
-      {
-       "img": "img/en-rubber.png"
-      },
-      {
-       "img": "img/en-schoolbag.png"
-      },
-      {
-       "img": "img/en-scissors.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Listen again and look carefully."
-    },
-    {
-     "type": "listen",
-     "word": "sharpener",
-     "options": [
-      {
-       "img": "img/en-sharpener.png"
-      },
-      {
-       "img": "img/en-book.png"
-      },
-      {
-       "img": "img/en-pencil-case.png"
-      },
-      {
-       "img": "img/en-rubber.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Listen again and look carefully."
-    },
-    {
-     "type": "listen",
-     "word": "pen",
-     "options": [
-      {
-       "img": "img/en-pen.png"
-      },
-      {
-       "img": "img/en-pencil.png"
-      },
-      {
-       "img": "img/en-sharpener.png"
-      },
-      {
-       "img": "img/en-ruler.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Listen again and look carefully."
-    },
-    {
-     "type": "listen",
-     "word": "scissors",
-     "options": [
-      {
-       "img": "img/en-scissors.png"
-      },
-      {
-       "img": "img/en-pencil-case.png"
-      },
-      {
-       "img": "img/en-glue-stick.png"
-      },
-      {
-       "img": "img/en-sharpener.png"
-      }
-     ],
-     "answer": 0,
-     "tip": "Listen again and look carefully."
-    }
-   ]
+    id: 'en-school-things-blip2', lang: 'en', title: "Blip's first school day", bonus: 10, visual: 'tasche',
+    finale: 'Yippee! My schoolbag is full!',
+    outro: 'Thank you, space friend! Now I am ready for Earth school. You are an English star!',
+    steps: [
+      { stage: 'Part 1 · The star shower',
+        story: "Hello! I'm Blip. Today is my first day at Earth school! But oh no – my school things are flying in space! Listen and catch them!",
+        stageIntro: 'Listen and catch the right thing!',
+        type: 'catchword', targets: ['ruler', 'scissors', 'rubber'], pool: ['ruler', 'scissors', 'rubber', 'pencil', 'pen', 'book', 'sharpener', 'glue stick', 'pencil case', 'schoolbag'] },
+      { type: 'catchword', targets: ['glue stick', 'sharpener', 'pencil case'], say: 'More things in space! Listen and catch!',
+        pool: ['glue stick', 'sharpener', 'pencil case', 'pencil', 'pen', 'book', 'ruler', 'scissors', 'rubber', 'schoolbag'] },
+
+      { stage: "Part 2 · What's missing?",
+        story: 'Now my things are on my desk. But Robo, my funny robot, takes one thing away! Look carefully. Then say: What is missing?',
+        stageIntro: 'Look at all the things. Then tap: I am ready!',
+        type: 'missing', items: ['pencil', 'ruler', 'book', 'scissors', 'rubber', 'pen'], missing: 'ruler', extra: ['sharpener', 'glue stick', 'pencil case', 'schoolbag'] },
+      { type: 'missing', items: ['sharpener', 'glue stick', 'pencil case', 'book', 'pen', 'schoolbag'], missing: 'glue stick', extra: ['ruler', 'scissors', 'rubber', 'pencil'], say: 'Robo is back! Look carefully.' },
+      { type: 'missing', items: ['pencil', 'pen', 'rubber', 'sharpener', 'scissors', 'ruler'], missing: 'pen', extra: ['book', 'glue stick', 'pencil case', 'schoolbag'], say: 'Last time! This one is tricky.' },
+
+      { stage: 'Part 3 · Letter soup',
+        story: 'I need name labels for my things. But the letters are all mixed up! Can you spell the words?',
+        stageIntro: 'Tap the letters in the right order.',
+        type: 'spell', word: 'ruler', img: 'img/en-ruler.png', prompt: 'Spell it.', tip: 'Which letter comes next? Tap Listen.' },
+      { type: 'spell', word: 'pencil', img: 'img/en-pencil.png', prompt: 'Spell it.', tip: 'Which letter comes next? Tap Listen.' },
+      { type: 'spell', word: 'scissors', img: 'img/en-scissors.png', prompt: 'Spell it.', tip: 'Tricky! Listen again: s – c – i …', say: 'A tricky one!' },
+
+      { stage: 'Part 4 · The colour lab',
+        story: 'Earth school things are so colourful! In my colour lab you can paint them. Read the sentence. Then tap the colour and the thing.',
+        stageIntro: 'First tap the colour. Then tap the thing.',
+        type: 'paint', items: ['ruler', 'pencil', 'book', 'rubber', 'scissors'],
+        sentences: [{ s: 'The ruler is blue.', w: 'ruler', c: 'blue' }, { s: 'The book is red.', w: 'book', c: 'red' }, { s: 'The pencil is yellow.', w: 'pencil', c: 'yellow' }] },
+      { type: 'paint', items: ['pen', 'sharpener', 'glue stick', 'pencil case', 'schoolbag'], say: 'More colours!',
+        sentences: [{ s: 'The schoolbag is green.', w: 'schoolbag', c: 'green' }, { s: 'The pen is purple.', w: 'pen', c: 'purple' }, { s: 'The sharpener is orange.', w: 'sharpener', c: 'orange' }] },
+
+      { stage: 'Part 5 · The sentence machine',
+        story: 'I want to talk like an Earth kid! My sentence machine is broken. Put the words in the right order!',
+        stageIntro: 'Look at the picture. Make two sentences.',
+        type: 'sentence', w: 'ruler', c: 'blue' },
+      { type: 'sentence', w: 'pencil case', c: 'pink', extra: ['red.'], say: 'Careful – one word is too much!' },
+      { type: 'sentence', w: 'scissors', c: 'green', extra: ['ruler.', 'blue.'], say: 'Super tricky now!' },
+
+      { stage: 'Part 6 · Listen and find',
+        story: 'My friends at school show me their things. Listen carefully. Which thing is it – and which colour?',
+        stageIntro: 'Listen. Then tap the right picture.',
+        type: 'hearpick', options: [{ w: 'pencil case', c: 'green' }, { w: 'pencil case', c: 'red' }, { w: 'pencil', c: 'green' }, { w: 'book', c: 'yellow' }] },
+      { type: 'hearpick', options: [{ w: 'rubber', c: 'pink' }, { w: 'ruler', c: 'pink' }, { w: 'rubber', c: 'blue' }, { w: 'sharpener', c: 'pink' }], say: 'Listen again!' },
+      { type: 'hearpick', options: [{ w: 'glue stick', c: 'orange' }, { w: 'glue stick', c: 'purple' }, { w: 'scissors', c: 'orange' }, { w: 'pen', c: 'brown' }], say: 'The last one!' },
+
+      { stage: 'Finale · Show and tell',
+        story: "Now it's your turn! Show me three things from YOUR pencil case. Choose the thing and the colour – and I say the sentences!",
+        stageIntro: 'Tap a thing. Then tap its colour.',
+        type: 'showtell', need: 3, items: ['pencil', 'pen', 'rubber', 'ruler', 'sharpener', 'scissors', 'glue stick', 'pencil case', 'book', 'schoolbag'] }
+    ]
   },
   music: {
     id: 'mu-notenwerte-melodia', lang: 'de', title: 'Okis stiller Planet', bonus: 10, visual: 'planet', studio: true,
@@ -698,84 +125,105 @@ window.MISSIONS = {
     ]
   },
   maths: {
-    id: 'ma-laengen-raketenwerft', lang: 'de', title: 'Bolts Raketenwerft', bonus: 10, visual: 'rakete',
-    intro: 'Piep! Ein Meteorit hat meine Rakete zerlegt! Hilf mir, sie Teil für Teil neu zu bauen. Jede richtige Aufgabe ist ein neues Bauteil.',
-    outro: 'PIEP PIEP! Die Rakete fliegt! Du bist ein echter Längen-Profi. Danke, Crew-Mitglied!',
+    id: 'ma-laengen-mondflug', lang: 'de', title: 'Bolts Mondflug', bonus: 10, visual: 'rakete',
+    finale: 'Drei – zwei – eins – START! Die Rakete fliegt zum Mond!',
+    outro: 'PIEP PIEP! Wir sind auf dem Mond gelandet! Ohne deine genauen Längen hätte ich das nie geschafft. Du bist ein echter Längen-Profi!',
     steps: [
-      // ---- Bauabschnitt 1: Werkstatt (Einheiten) ----
-      { stage: 'Bauabschnitt 1 · Die Werkstatt', stageIntro: 'Zuerst lese ich den Bauplan. Aber da fehlen die Einheiten! Welche passt?',
-        type: 'choose', fixed: true, prompt: 'Die Schraube ist 8 ___ lang.', options: [{ text: 'mm' }, { text: 'cm' }, { text: 'm' }, { text: 'km' }], answer: 0,
-        tip: 'Eine Schraube ist kleiner als dein Finger. Kleiner als 1 cm – also …?' },
-      { type: 'choose', fixed: true, prompt: 'Der Flügel ist 45 ___ breit.', options: [{ text: 'mm' }, { text: 'cm' }, { text: 'm' }, { text: 'km' }], answer: 1,
-        tip: 'Etwa so breit wie dein Arm lang ist.' },
-      { type: 'choose', fixed: true, prompt: 'Die ganze Rakete ist 3 ___ hoch.', options: [{ text: 'mm' }, { text: 'cm' }, { text: 'm' }, { text: 'km' }], answer: 2,
-        tip: 'Höher als eine Tür! Eine Tür ist etwa 2 …' },
-      { type: 'choose', fixed: true, prompt: 'Bis zum Startplatz sind es 2 ___.', options: [{ text: 'mm' }, { text: 'cm' }, { text: 'm' }, { text: 'km' }], answer: 3,
-        tip: 'Dafür läufst du ungefähr eine halbe Stunde.' },
-      { type: 'choose', fixed: true, prompt: 'Das Kabel ist 3 ___ dick.', options: [{ text: 'mm' }, { text: 'cm' }, { text: 'm' }, { text: 'km' }], answer: 0,
-        tip: 'Dünn wie die Kante deines Lineals – ein paar …' },
+      // ---- Kapitel 1: Längen erkennen (gleich lang? länger?) ----
+      { stage: 'Kapitel 1 · Der Meteoriten-Schauer',
+        story: 'Piep! Ich bin Bolt. Morgen wollte ich zum Mond fliegen – aber ein Meteoriten-Schauer hat meine Rakete zerlegt! Jetzt fliegen die Bauteile überall herum. Auf jedem steht seine Länge. Fang nur die Teile, die ich brauche!',
+        stageIntro: 'Ich brauche Teile, die genau 1 m lang sind. Achtung – manche sehen nur so aus!',
+        type: 'catchx', prompt: 'Fang 5 Teile, die genau 1 m lang sind!', hint: '1 m = 100 cm', need: 5,
+        items: [{ t: '100 cm', ok: true }, { t: '1 m', ok: true }, { t: '1,00 m', ok: true }, { t: '1000 mm', ok: true },
+          { t: '10 cm', tip: '10 cm ist viel kürzer als 1 m. 1 m hat 100 cm!' }, { t: '1,10 m', tip: '1,10 m = 110 cm – das ist 10 cm zu lang.' },
+          { t: '110 cm', tip: '110 cm = 1 m 10 cm – zu lang!' }, { t: '0,10 m', tip: '0,10 m = 10 cm – viel zu kurz!' }, { t: '10 mm', tip: '10 mm sind nur 1 cm!' }] },
+      { type: 'catchx', prompt: 'Fang 5 Teile, die länger als 1 m sind!', hint: 'länger als 100 cm', need: 5, say: 'Jetzt brauche ich lange Stangen – länger als 1 m!',
+        items: [{ t: '1,05 m', ok: true }, { t: '150 cm', ok: true }, { t: '2 m', ok: true }, { t: '1 m 1 cm', ok: true }, { t: '101 cm', ok: true },
+          { t: '99 cm', tip: '99 cm – da fehlt noch 1 cm bis 1 m!' }, { t: '0,95 m', tip: '0,95 m = 95 cm. Das ist kürzer als 1 m.' },
+          { t: '100 cm', tip: '100 cm sind genau 1 m – nicht länger!' }, { t: '0,50 m', tip: '0,50 m = 50 cm – das ist nur ein halber Meter.' }] },
+      { type: 'catchx', prompt: 'Fang 4 Teile, die genau 2,05 m lang sind!', hint: '2,05 m = 2 m 5 cm', need: 4, say: 'Jetzt wird es knifflig! Ich brauche Teile mit genau 2,05 m.',
+        items: [{ t: '205 cm', ok: true }, { t: '2 m 5 cm', ok: true }, { t: '2,05 m', ok: true },
+          { t: '2,50 m', tip: '2,50 m = 250 cm. Gesucht sind 205 cm!' }, { t: '250 cm', tip: '250 cm = 2,50 m – das ist zu lang.' },
+          { t: '2 m 50 cm', tip: '2 m 50 cm = 2,50 m. Gesucht ist 2 m 5 cm!' }, { t: '205 mm', tip: 'Falle! 205 mm sind nur 20 cm 5 mm.' }, { t: '25 cm', tip: '25 cm ist viel zu kurz.' }] },
 
-      // ---- Bauabschnitt 2: Bauteile messen ----
-      { stage: 'Bauabschnitt 2 · Bauteile messen', stageIntro: 'Jetzt messen wir die Bauteile ganz genau. Erst die ganzen cm, dann die mm dazu!',
-        type: 'measure', mm: 34, answers: [3, 4], tip: 'Zähle erst die großen Striche (cm), dann die kleinen bis zum Ende (mm).' },
-      { type: 'measure', mm: 58, answers: [5, 8], tip: 'Ganze cm ablesen, dann die kleinen Striche dazuzählen.' },
-      { type: 'measure', mm: 71, answers: [7, 1], tip: 'Nur 1 kleiner Strich nach den ganzen cm!' },
-      { type: 'measure', mm: 25, answers: [2, 5], tip: 'Der mittlere Strich ist ½ cm = 5 mm.' },
-      { type: 'measure', mm: 96, answers: [9, 6], tip: 'Fast 10 cm – wie viele mm fehlen noch bis 10?' },
-      { type: 'measure', mm: 103, answers: [10, 3], tip: 'Über 10 cm! Ganze cm zählen, dann die mm.' },
+      // ---- Kapitel 2: genau messen ----
+      { stage: 'Kapitel 2 · Die Mess-Station',
+        story: 'Super, die Teile sind wieder da! Aber die Beschriftung ist beim Sturm abgegangen. Miss jedes Teil ganz genau – in cm und mm. Vorsicht: Nicht jedes Teil liegt bei der 0!',
+        stageIntro: 'Das erste Teil liegt brav bei 0. Wie lang ist es?',
+        type: 'gauge', start: 0, end: 47, prompt: 'Wie lang ist die Schraube?' },
+      { type: 'gauge', start: 20, end: 73, prompt: 'Wie lang ist das Rohr?', say: 'Hoppla! Dieses Teil fängt bei 2 cm an.',
+        tip: 'Das Rohr geht von 2 cm bis 7 cm 3 mm. Wie viele cm und mm sind das?' },
+      { type: 'gauge', start: 35, end: 96, prompt: 'Wie lang ist die Stange?', say: 'Und das hier? Schau genau, wo es anfängt!',
+        tip: 'Anfang: 3 cm 5 mm. Ende: 9 cm 6 mm. Zähl die Striche dazwischen.' },
+      { type: 'gauge', start: 12, end: 100, task: '[] mm', prompt: 'Wie lang ist das Kabel – nur in mm?', say: 'Profi-Aufgabe: Gib die Länge nur in mm an!',
+        tip: 'Von 1 cm 2 mm bis 10 cm. Rechne alles in mm: 100 mm − 12 mm.' },
 
-      // ---- Bauabschnitt 3: Umrechnen ----
-      { stage: 'Bauabschnitt 3 · Die Maschine rechnet um', stageIntro: 'Meine Schneidemaschine versteht nur eine Einheit. Rechne für mich um!',
-        type: 'input', task: '4 cm 6 mm = [] mm', answers: [46], tip: '1 cm = 10 mm. 4 cm sind 40 mm, dann die 6 mm dazu.' },
-      { type: 'input', task: '83 mm = [] cm [] mm', answers: [8, 3], tip: 'Wie viele ganze Zehner stecken in 83? Das sind die cm.' },
-      { type: 'input', task: '1 m = [] cm', answers: [100], tip: 'Ein Meterstab hat 100 kleine Zentimeter.' },
-      { type: 'input', task: '2 m 40 cm = [] cm', answers: [240], tip: '2 m sind 200 cm. Dann 40 cm dazu.' },
-      { type: 'input', task: '165 cm = [] m [] cm', answers: [1, 65], tip: '100 cm sind 1 m. Was bleibt übrig?' },
-      { type: 'input', task: '300 cm = [] m', answers: [3], tip: 'Je 100 cm sind 1 m.' },
+      // ---- Kapitel 3: vergleichen ----
+      { stage: 'Kapitel 3 · Das Ersatzteil-Lager',
+        story: 'Im Ersatzteil-Lager herrscht Chaos! Alle Stangen liegen durcheinander. Sortier sie in die richtigen Kisten. Mein Profi-Tipp: Rechne alles in cm um!',
+        stageIntro: 'Tipp auf die richtige Kiste für jede Stange.',
+        type: 'bins', prompt: 'In welche Kiste gehört die Stange?', bins: ['kürzer als 1 m', 'genau 1 m', 'länger als 1 m'],
+        items: [{ t: '98 cm', b: 0, tip: '98 cm – da fehlen 2 cm bis 1 m.' }, { t: '1,00 m', b: 1, tip: '1,00 m sind genau 100 cm.' },
+          { t: '1,20 m', b: 2, tip: '1,20 m = 120 cm – mehr als 100 cm.' }, { t: '0,99 m', b: 0, tip: '0,99 m = 99 cm.' },
+          { t: '100 cm', b: 1, tip: '100 cm = 1 m.' }, { t: '1 m 2 cm', b: 2, tip: '1 m 2 cm = 102 cm.' },
+          { t: '1000 mm', b: 1, tip: '10 mm = 1 cm, also 1000 mm = 100 cm = 1 m.' }, { t: '90 cm', b: 0, tip: '90 cm sind weniger als 100 cm.' }] },
+      { type: 'bins', prompt: 'In welche Kiste gehört die Stange?', bins: ['unter 50 cm', '50 cm bis 1 m', 'über 1 m'], say: 'Neue Kisten! Lies genau, was draufsteht.',
+        items: [{ t: '0,45 m', b: 0, tip: '0,45 m = 45 cm.' }, { t: '0,55 m', b: 1, tip: '0,55 m = 55 cm.' }, { t: '480 mm', b: 0, tip: '480 mm = 48 cm.' },
+          { t: '1,05 m', b: 2, tip: '1,05 m = 105 cm.' }, { t: '75 cm', b: 1, tip: '75 cm liegt zwischen 50 cm und 1 m.' }, { t: '1 m 50 cm', b: 2, tip: '1 m 50 cm = 150 cm.' },
+          { t: '49 cm', b: 0, tip: '49 cm – knapp unter 50 cm!' }, { t: '0,90 m', b: 1, tip: '0,90 m = 90 cm.' }] },
 
-      // ---- Bauabschnitt 4: Bauplan mit Komma ----
-      { stage: 'Bauabschnitt 4 · Der Bauplan mit Komma', stageIntro: 'Im Bauplan steht alles mit Komma! Vor dem Komma: Meter. Nach dem Komma: Zentimeter – immer 2 Stellen.',
-        type: 'input', task: '2 m 15 cm = [] m', answers: [2.15], tip: 'Meter vor das Komma, Zentimeter dahinter: 2,15' },
-      { type: 'input', task: '1 m 8 cm = [] m', answers: [1.08], tip: 'Achtung Falle! Nach dem Komma immer 2 Stellen: 8 cm → 08' },
-      { type: 'input', task: '3,40 m = [] m [] cm', answers: [3, 40], tip: 'Vor dem Komma: Meter. Nach dem Komma: Zentimeter.' },
-      { type: 'input', task: '0,75 m = [] cm', answers: [75], tip: '0 Meter und 75 Zentimeter.' },
-      { type: 'input', task: '4,05 m = [] cm', answers: [405], tip: '4 m = 400 cm, dazu 05 cm = 5 cm.' },
-      { type: 'input', task: '128 cm = [] m', answers: [1.28], tip: '128 cm = 1 m 28 cm. Jetzt mit Komma schreiben!' },
-      { type: 'input', task: '2 m 50 cm = [] m', answers: [2.5], tip: 'Meter vor das Komma, 50 cm dahinter.' },
-      { type: 'input', task: '1,60 m = [] cm', answers: [160], tip: '1 m = 100 cm, dazu 60 cm.' },
+      // ---- Kapitel 4: ergänzen ----
+      { stage: 'Kapitel 4 · Die Kabel-Kupplung',
+        story: 'Meine Kabel sind zerrissen! Ich kann sie wieder zusammenstecken – aber jedes Kabel muss genau die richtige Länge haben. Finde immer zwei Stücke, die zusammen passen!',
+        stageIntro: 'Tipp zwei Stücke an, die zusammen genau 1 m ergeben.',
+        type: 'pairs', prompt: 'Welche zwei Stücke ergeben genau 1 m?', target: 100, targetT: '1 m',
+        cards: [{ t: '30 cm', v: 30 }, { t: '0,70 m', v: 70 }, { t: '45 cm', v: 45 }, { t: '550 mm', v: 55 }, { t: '0,15 m', v: 15 }, { t: '85 cm', v: 85 }, { t: '0,08 m', v: 8 }, { t: '92 cm', v: 92 }] },
+      { type: 'pairs', prompt: 'Welche zwei Stücke ergeben genau 2 m?', target: 200, targetT: '2 m', say: 'Die langen Kabel müssen genau 2 m haben!',
+        cards: [{ t: '1,50 m', v: 150 }, { t: '50 cm', v: 50 }, { t: '125 cm', v: 125 }, { t: '0,75 m', v: 75 }, { t: '1 m 40 cm', v: 140 }, { t: '60 cm', v: 60 }, { t: '0,05 m', v: 5 }, { t: '1,95 m', v: 195 }] },
 
-      // ---- Bauabschnitt 5: Teile sortieren ----
-      { stage: 'Bauabschnitt 5 · Teile sortieren', stageIntro: 'Die Teile liegen durcheinander. Vergleiche genau – Tipp: alles in cm umrechnen!',
-        type: 'compare', a: '1,50 m', b: '105 cm', answer: '>', tip: '1,50 m sind 150 cm. Was ist mehr: 150 cm oder 105 cm?' },
-      { type: 'compare', a: '2,07 m', b: '2,70 m', answer: '<', tip: '2,07 m = 207 cm und 2,70 m = 270 cm.' },
-      { type: 'compare', a: '3 m', b: '300 cm', answer: '=', tip: '1 m = 100 cm. Wie viel sind 3 m?' },
-      { type: 'compare', a: '85 cm', b: '0,58 m', answer: '>', tip: '0,58 m sind 58 cm.' },
-      { type: 'order', prompt: 'Sortiere die Stangen: von kurz nach lang!', items: ['1,20 m', '98 cm', '1,02 m', '2,10 m'], order: [1, 2, 0, 3],
-        tip: 'Rechne alles in cm um: 120 cm, 98 cm, 102 cm, 210 cm.' },
-      { type: 'order', prompt: 'Sortiere die Schrauben: von kurz nach lang!', items: ['45 mm', '4 cm', '5 cm 2 mm', '39 mm'], order: [3, 1, 0, 2],
-        tip: 'Rechne alles in mm um: 45 mm, 40 mm, 52 mm, 39 mm.' },
+      // ---- Kapitel 5: Fehler finden ----
+      { stage: 'Kapitel 5 · Fehler im Bauplan',
+        story: 'Oh je! Mein Roboter-Kollege hat den Bauplan abgeschrieben – und dabei Fehler gemacht. Mit falschen Längen fällt die Rakete auseinander! Finde alle falschen Zeilen.',
+        stageIntro: 'Tipp auf alle falschen Zeilen. Dann auf „Prüfen“.',
+        type: 'detective', prompt: 'Welche Zeilen sind falsch?',
+        rows: [{ t: '3 m 4 cm = 3,4 m', fix: '3,04 m' }, { t: '56 mm = 5 cm 6 mm', ok: true }, { t: '2,30 m = 230 cm', ok: true },
+          { t: '8 cm = 800 mm', fix: '80 mm' }, { t: '1 km = 1000 m', ok: true }, { t: '0,60 m = 6 cm', fix: '60 cm' }] },
+      { type: 'detective', prompt: 'Welche Vergleiche sind falsch?', say: 'Auch bei den Vergleichen hat er geschummelt!',
+        rows: [{ t: '1,20 m > 102 cm', ok: true }, { t: '45 mm < 4 cm', fix: '45 mm > 4 cm' }, { t: '2 m = 200 cm', ok: true },
+          { t: '0,08 m > 70 cm', fix: '0,08 m < 70 cm' }, { t: '3,05 m < 350 cm', ok: true }, { t: '1 m 9 cm = 1,90 m', fix: '1 m 9 cm = 1,09 m' }] },
 
-      // ---- Bauabschnitt 6: Zusammenbauen (Sachaufgaben) ----
-      { stage: 'Bauabschnitt 6 · Zusammenbauen', stageIntro: 'Jetzt wird zusammengebaut! Lies genau und rechne. Tipp: Rechne in cm!',
-        type: 'input', prompt: 'Der Rumpf ist 1,60 m lang, die Spitze 45 cm. Wie hoch ist die Rakete zusammen?', task: '[] m', answers: [2.05],
-        tip: '160 cm + 45 cm = 205 cm. Wie schreibt man das mit Komma?' },
-      { type: 'input', prompt: 'Die Rakete soll 2,50 m hoch werden. Sie ist schon 1,85 m hoch. Wie viel fehlt noch?', task: '[] cm', answers: [65],
-        tip: '250 cm − 185 cm = ?' },
-      { type: 'input', prompt: 'Bolt braucht 4 Kabel. Jedes ist 30 cm lang. Wie viel Kabel ist das zusammen?', task: '[] m [] cm', answers: [1, 20],
-        tip: '4 · 30 cm = 120 cm. Wie viele m und cm sind das?' },
-      { type: 'input', prompt: 'Das Seil ist 3 m lang. Bolt schneidet 1,25 m ab. Wie lang ist der Rest?', task: '[] m', answers: [1.75],
-        tip: '300 cm − 125 cm = 175 cm. Jetzt mit Komma!' },
-      { type: 'input', prompt: 'Jeder Flügel ist 48 cm breit, der Rumpf dazwischen 24 cm. Wie breit ist alles zusammen?', task: '[] m', answers: [1.2],
-        tip: '48 cm + 24 cm + 48 cm = ? Dann in m mit Komma.' },
+      // ---- Kapitel 6: zusammensetzen ----
+      { stage: 'Kapitel 6 · Die Stangen-Werkstatt',
+        story: 'Jetzt baue ich das Startgerüst. Dafür brauche ich Stangen mit ganz genauer Länge. Setz sie aus Stücken zusammen – nicht zu kurz und nicht zu lang!',
+        stageIntro: 'Tipp auf die Stücke. Nochmal tippen nimmt ein Stück wieder weg.',
+        type: 'assemble', prompt: 'Baue eine Stange, die genau 1 m lang ist.', target: 100, targetT: '1 m',
+        pieces: [{ t: '30 cm', v: 30 }, { t: '0,50 m', v: 50 }, { t: '20 cm', v: 20 }, { t: '45 cm', v: 45 }, { t: '0,35 m', v: 35 }] },
+      { type: 'assemble', prompt: 'Baue genau 1,85 m – mit genau 3 Stücken!', target: 185, targetT: '1,85 m', count: 3, say: 'Jetzt mit genau 3 Stücken!',
+        pieces: [{ t: '1 m', v: 100 }, { t: '0,50 m', v: 50 }, { t: '35 cm', v: 35 }, { t: '0,25 m', v: 25 }, { t: '60 cm', v: 60 }, { t: '0,75 m', v: 75 }] },
+      { type: 'assemble', prompt: 'Baue genau 2,40 m – mit genau 4 Stücken!', target: 240, targetT: '2,40 m', count: 4, say: 'Die Profi-Stange: genau 4 Stücke!',
+        pieces: [{ t: '1 m', v: 100 }, { t: '0,60 m', v: 60 }, { t: '45 cm', v: 45 }, { t: '0,35 m', v: 35 }, { t: '25 cm', v: 25 }, { t: '0,90 m', v: 90 }] },
 
-      // ---- Bauabschnitt 7: Countdown ----
-      { stage: 'Bauabschnitt 7 · Countdown', stageIntro: 'Letzter Check vor dem Start! Vier knifflige Aufgaben – dann hebt die Rakete ab!',
-        type: 'input', task: '7,08 m = [] cm', answers: [708], tip: '7 m = 700 cm, dazu 08 cm.' },
-      { type: 'choose', prompt: 'Welche Länge ist am größten?', options: [{ text: '3,09 m' }, { text: '309 mm' }, { text: '3 m 90 cm' }, { text: '390 mm' }], answer: 2,
-        tip: 'Alles in cm: 309 cm, 30 cm 9 mm, 390 cm, 39 cm.' },
-      { type: 'input', task: '1 km = [] m', answers: [1000], tip: 'Ein Kilometer hat tausend …' },
-      { type: 'input', prompt: 'Bolt teilt eine 2,40 m lange Stange in 2 gleich lange Teile. Wie lang ist ein Teil?', task: '[] m', answers: [1.2],
-        tip: '240 cm : 2 = 120 cm. Wie schreibt man das mit Komma?' }
+      // ---- Kapitel 7: km und m ----
+      { stage: 'Kapitel 7 · Der Weg zur Startrampe',
+        story: 'Die Rakete ist fertig! Jetzt muss sie zur Startrampe gerollt werden. Es gibt drei Wege. Welcher ist am kürzesten? Denk dran: 1 km = 1000 m!',
+        stageIntro: 'Rechne jeden Weg zusammen. Tipp auf den kürzesten.',
+        type: 'route', prompt: 'Welcher Weg zur Startrampe ist am kürzesten?', from: 'Halle', to: 'Rampe', answer: 2,
+        routes: [{ name: 'A', segs: ['1 km', '350 m'], stops: ['Krater'], total: '1350 m' },
+          { name: 'B', segs: ['800 m', '400 m', '250 m'], stops: ['Turm', 'Tank'], total: '1450 m' },
+          { name: 'C', segs: ['450 m', '450 m', '350 m'], stops: ['Brücke', 'Antenne'], total: '1250 m' }] },
+      { type: 'input', say: 'Und wie viel kürzer ist er?', prompt: 'Weg C ist 1250 m lang, Weg B 1450 m. Um wie viele Meter ist Weg C kürzer?', task: '[] m', answers: [200],
+        tip: '1450 m − 1250 m = ?' },
+
+      // ---- Kapitel 8: Countdown (Sachaufgaben) ----
+      { stage: 'Kapitel 8 · Countdown',
+        story: 'Gleich geht es los! Der Kontrollturm funkt mir noch drei Rechen-Rätsel. Löse sie – dann zünden wir die Triebwerke! Mein Tipp: Rechne in cm.',
+        stageIntro: 'Funkspruch 1 von 3:',
+        type: 'input', prompt: 'Der Rumpf ist 1,45 m lang. Die Spitze ist 38 cm lang. Wie lang ist die Rakete zusammen?', task: '[] m', answers: [1.83],
+        tip: '145 cm + 38 cm = 183 cm. Wie schreibt man das mit Komma?' },
+      { type: 'input', say: 'Funkspruch 2 von 3:', prompt: 'Bolt hat 3 m Kabel. Er braucht 4 Stücke zu je 60 cm. Wie viel Kabel bleibt übrig?', task: '[] cm', answers: [60],
+        tip: '4 · 60 cm = 240 cm. 300 cm − 240 cm = ?' },
+      { type: 'input', say: 'Letzter Funkspruch!', prompt: 'Die Startrampe ist 2,30 m hoch. Die Rakete ist 65 cm höher. Wie hoch ist die Rakete?', task: '[] m', answers: [2.95],
+        tip: '230 cm + 65 cm = 295 cm. Jetzt mit Komma!' }
     ]
   }
 };
